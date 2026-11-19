@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Whereabouts Market</title>
+<meta name="description" content="Things for sale from rooms mapped in Whereabouts: browse, ask the seller, pick up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* The editor's drafting-film neutrals, its blue, and the app's yellow: here
+   the yellow is the price tag on every thing for sale, as it's the label
+   Find puts on the thing you're looking for. Light and dark. */
+:root {
+  --paper: #eef2f5;
+  --sheet: #fbfcfd;
+  --panel: #ffffff;
+  --ink: #16212c;
+  --ink-2: #4b5967;
+  --ink-3: #6a7786;
+  --rule: #d6dde4;
+  --rule-strong: #b6c1cc;
+  --link: #1f5cd9;
+  --accent: #1f5cd9;
+  --on-accent: #ffffff;
+  --accent-soft: #e3ebfb;
+  --yellow: #ffd60a;
+  --on-yellow: #121212;
+  --yellow-soft: #fff6c7;
+  --floor: #e3e9ef;
+  --danger: #b8322a;
+  --danger-soft: #fbe9e7;
+  --ok: #1d7a4b;
+  --warn: #8a5800;
+  --focus: #c8651b;
+  --shadow: 0 1px 2px rgba(22, 33, 44, 0.08), 0 8px 24px rgba(22, 33, 44, 0.10);
+  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-data: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-title: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f151b;
+    --sheet: #141c24;
+    --panel: #1a232d;
+    --ink: #e8eef4;
+    --ink-2: #b3bfcb;
+    --ink-3: #8b98a6;
+    --rule: #2b3743;
+    --rule-strong: #41505f;
+    --link: #8ab4ff;
+    --accent: #8ab4ff;
+    --on-accent: #0b1a33;
+    --accent-soft: #1c2d4d;
+    --yellow-soft: #3a3312;
+    --floor: #232e39;
+    --danger: #ff8f85;
+    --danger-soft: #3a1f1d;
+    --ok: #62d49c;
+    --warn: #f0b23e;
+    --focus: #f0a04b;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink);
+  font: 16px/1.5 var(--font-ui); }
+[hidden] { display: none !important; }
+a { color: var(--link); }
+h1, h2, h3 { font-family: var(--font-title); letter-spacing: 0.01em; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+p { margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+h1:focus, main:focus { outline: none; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--panel); color: var(--ink); padding: 8px 12px; border-radius: 8px; z-index: 30; }
+.skip:focus { left: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 16px; }
+main { flex: 1; padding-block: 20px 40px; }
+
+/* The top bar */
+.top { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--rule);
+  padding-top: env(safe-area-inset-top, 0px); }
+.top .wrap { display: flex; align-items: center; gap: 6px 12px; min-height: 56px; flex-wrap: wrap; padding-block: 6px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none;
+  font: 700 21px/1 var(--font-title); letter-spacing: 0.01em; }
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--yellow); color: var(--on-yellow); display: grid; place-items: center; flex: none; }
+.nav { display: flex; gap: 2px; margin-inline-start: auto; }
+.nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 8px; color: var(--ink-2);
+  font-weight: 600; text-decoration: none; }
+.nav a:hover { color: var(--ink); }
+.nav a[aria-current="page"] { background: var(--accent-soft); color: var(--link); }
+.account { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--ink-2); }
+.account span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.banner { background: var(--yellow-soft); border-bottom: 1px solid var(--rule); font-size: 14.5px; padding-block: 8px; }
+
+/* Buttons and fields */
+.btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 14px;
+  border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--panel); color: var(--ink);
+  font: 600 15px/1.2 var(--font-ui); text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--ink-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.tagged { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn.quiet { background: transparent; border-color: transparent; color: var(--link); padding-inline: 8px; }
+.btn.small { min-height: 36px; padding: 5px 10px; font-size: 14px; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .label { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="search"], select, textarea {
+  width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--rule-strong); border-radius: 10px;
+  background: var(--sheet); color: var(--ink); font: 16px/1.4 var(--font-ui); }
+textarea { min-height: 120px; resize: vertical; }
+input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+.hint { font-size: 13.5px; color: var(--ink-3); }
+.notice { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); font-size: 14.5px; }
+.notice.error { border-color: var(--danger); background: var(--danger-soft); }
+.notice.good { border-color: var(--ok); }
+.notice.warn { border-color: var(--warn); background: var(--yellow-soft); }
+.stack { display: grid; gap: 14px; }
+.stack.tight { gap: 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.row.end { justify-content: flex-end; }
+.spread { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; }
+.muted { color: var(--ink-3); }
+.center { display: grid; justify-items: center; margin-top: 20px; }
+.status { color: var(--ink-2); font-size: 14.5px; min-height: 22px; margin-block: 12px; }
+
+/* The price: a tag, as on the thing itself */
+.tag { display: inline-block; background: var(--yellow); color: var(--on-yellow); border-radius: 6px 6px 6px 0; padding: 3px 9px;
+  font: 700 19px/1.2 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.tag.big { font-size: 34px; padding: 4px 14px; border-radius: 8px 8px 8px 0; }
+.tag.sold { background: var(--ink); color: var(--panel); }
+
+/* What's for sale */
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.filters .wide { grid-column: 1 / -1; }
+@media (min-width: 820px) {
+  .filters { grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); }
+  .filters .wide { grid-column: auto; }
+}
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 960px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; }
+a.card:hover { border-color: var(--ink-3); }
+.shot { position: relative; aspect-ratio: 4 / 3; background: var(--floor); display: grid; place-items: center; color: var(--ink-3); }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot .tag { position: absolute; left: 8px; bottom: 8px; }
+.card .body { display: grid; gap: 2px; padding: 10px 12px 12px; align-content: start; }
+.card .name { font-weight: 600; font-size: 15px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.card .where { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .foot { margin-top: auto; padding: 0 12px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.card .pick { position: absolute; top: 8px; left: 8px; z-index: 1; background: var(--panel); border-radius: 6px; padding: 4px; display: grid; }
+.shop-head { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; margin-bottom: 18px; display: grid; gap: 6px; }
+.empty { border: 1px dashed var(--rule-strong); border-radius: 12px; padding: 28px 16px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+
+/* One thing */
+.item { display: grid; gap: 20px; margin-top: 12px; }
+@media (min-width: 860px) { .item { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
+.gallery .main { position: relative; aspect-ratio: 4 / 3; background: var(--floor); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.gallery .main img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gallery .turn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule-strong);
+  background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.gallery .turn.prev { left: 8px; }
+.gallery .turn.next { right: 8px; }
+.gallery .count { position: absolute; right: 8px; bottom: 8px; background: var(--panel); border-radius: 6px; padding: 2px 8px; font: 13px var(--font-data); }
+.thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; padding: 2px 2px 6px; }
+.thumbs button { flex: 0 0 68px; width: 68px; height: 68px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--floor); cursor: pointer; }
+.thumbs button[aria-current="true"] { border-color: var(--accent); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0; }
+.facts dt { color: var(--ink-3); font-size: 14px; }
+.facts dd { margin: 0; }
+.words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; text-decoration: none; font-weight: 600; }
+details.more > summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
+
+/* Selling */
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--rule); margin-block: 14px 18px; }
+.tabs a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px; margin-bottom: -1px; border-bottom: 3px solid transparent;
+  color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--yellow); }
+.count-pill { background: var(--yellow); color: var(--on-yellow); border-radius: 999px; padding: 0 8px; font-size: 12.5px; font-weight: 700; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.chip.live { border-color: var(--ok); color: var(--ok); }
+.chip.sold { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.chip.down { border-color: var(--danger); color: var(--danger); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--panel); color: var(--ink-2);
+  font: 600 14px var(--font-ui); cursor: pointer; }
+.pills button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.rows { display: grid; gap: 8px; }
+.rowcard { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 12px; padding: 10px; }
+.rowcard .pic { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--floor); display: grid; place-items: center; color: var(--ink-3); }
+.rowcard .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rowcard .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .rowcard { grid-template-columns: 56px minmax(0, 1fr); }
+  .rowcard .pic { width: 56px; height: 56px; }
+  .rowcard .acts { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.letter { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; }
+.letter.unread { border-inline-start: 4px solid var(--yellow); }
+.editor { display: grid; gap: 20px; }
+@media (min-width: 900px) { .editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.tile { position: relative; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--floor); display: grid; }
+.tile img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.tile .bar { display: flex; justify-content: space-between; gap: 2px; background: var(--panel); padding: 2px; }
+.tile .bar button { flex: 1; min-height: 36px; border: 0; background: transparent; color: var(--ink); font: 600 15px var(--font-ui); cursor: pointer; border-radius: 6px; }
+.tile .bar button:disabled { opacity: 0.35; cursor: default; }
+.tile .cover { position: absolute; top: 6px; left: 6px; background: var(--yellow); color: var(--on-yellow); border-radius: 5px; padding: 1px 7px; font-size: 12.5px; font-weight: 700; }
+.two { display: grid; gap: 14px; }
+@media (min-width: 520px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.signin-card { max-width: 440px; margin: 24px auto 0; }
+.copyable { font: 14px var(--font-data); overflow-wrap: anywhere; }
+
+.foot-bar { border-top: 1px solid var(--rule); background: var(--panel); color: var(--ink-2); font-size: 14px;
+  padding-block: 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.foot-bar .wrap { display: grid; gap: 8px; }
+.foot-bar ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#flash { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; max-width: min(92vw, 520px);
+  background: var(--ink); color: var(--panel); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) { .card, .btn { transition: border-color 0.12s ease; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.5 2.5h7l8 8-7 7-8-8z"/><circle cx="6.6" cy="6.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+      <span>Whereabouts Market</span>
+    </a>
+    <nav class="nav" aria-label="Market">
+      <a href="#/" id="nav-browse">Browse</a>
+      <a href="#/sell" id="nav-sell">Sell</a>
+    </nav>
+    <div class="account" id="account" hidden>
+      <span id="account-email"></span>
+      <button class="btn small" type="button" id="sign-out">Sign out</button>
+    </div>
+  </div>
+</header>
+<div class="banner" id="sample-banner" hidden>
+  <div class="wrap">This is a sample: nothing here is for sale, and nothing you change is kept. <a href="?#/" id="leave-sample">Leave the sample</a></div>
+</div>
+
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <section id="view-browse" hidden>
+      <div id="shop-head" hidden></div>
+      <h1 id="browse-title" tabindex="-1">For sale</h1>
+      <form class="filters" id="filters" role="search" novalidate>
+        <div class="field wide">
+          <label for="f-q">Search</label>
+          <input id="f-q" type="search" placeholder="Sofa, lamp, bookshelf…" autocomplete="off" enterkeyhint="search">
+        </div>
+        <div class="field">
+          <label for="f-category">Category</label>
+          <select id="f-category"></select>
+        </div>
+        <div class="field">
+          <label for="f-max">Price</label>
+          <select id="f-max"></select>
+        </div>
+        <div class="field" id="f-area-field">
+          <label for="f-area">Town</label>
+          <input id="f-area" type="text" placeholder="Anywhere" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-sort">Order</label>
+          <select id="f-sort"></select>
+        </div>
+      </form>
+      <p class="status" id="browse-status" role="status" aria-live="polite"></p>
+      <div class="grid" id="results"></div>
+      <div class="center"><button class="btn" type="button" id="more" data-act="more" hidden>Show more</button></div>
+    </section>
+
+    <section id="view-item" hidden></section>
+
+    <section id="view-sell" hidden>
+      <form class="panel stack signin-card" id="signin" novalidate hidden>
+        <div class="stack tight">
+          <h1 id="signin-title" tabindex="-1">Sell things from your rooms</h1>
+          <p>Sign in with the same account as the app. The rooms you scanned are already here: pick what to sell, set a price, and it's listed.</p>
+        </div>
+        <div class="field">
+          <label for="cfg-url">Supabase project URL</label>
+          <input id="cfg-url" name="url" type="url" dir="ltr" placeholder="https://abcdefgh.supabase.co" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="cfg-key">Publishable key</label>
+          <input id="cfg-key" name="key" type="text" dir="ltr" placeholder="sb_publishable_… or the anon key" autocomplete="off" spellcheck="false">
+          <span class="hint">Both are in Supabase under Project Settings, API Keys. They're remembered in this browser.</span>
+        </div>
+        <div class="field">
+          <label for="cfg-email">Email</label>
+          <input id="cfg-email" name="email" type="email" dir="ltr" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="cfg-password">Password</label>
+          <input id="cfg-password" name="password" type="password" dir="ltr" autocomplete="current-password">
+        </div>
+        <div class="notice error" id="signin-error" role="alert" hidden></div>
+        <button class="btn primary" type="submit" id="signin-button">Sign in</button>
+        <a class="btn" href="?sample#/sell" id="sample-link">See a sample first</a>
+      </form>
+      <div id="sell-body"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot-bar">
+  <div class="wrap">
+    <p>Buyers and sellers arrange payment and pickup between themselves; nothing is paid through this page. Meet somewhere public, and look the thing over before you pay.</p>
+    <ul>
+      <li><a href="https://whereabout.store/">Get the app</a></li>
+      <li><a href="https://whereabout.store/support.html">Support</a></li>
+      <li><a href="https://whereabout.store/terms.html">Terms</a></li>
+      <li><a href="https://whereabout.store/privacy.html">Privacy</a></li>
+    </ul>
+  </div>
+</footer>
+<div id="flash" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+<script>
+// Whereabouts Market: things for sale from the rooms the iPhone scanned.
+// A seller signs in with the app's account, picks things from a room, gives
+// each a price, how good it still is and a few photos, and lists it. Anyone
+// browses what's listed, with no account, and writes to the seller. Nothing
+// is paid here. The cloud's side is "The market" in cloud/supabase-setup.sql:
+// what a buyer is given never says which room, where in it, or whose.
+// Works from a file on your computer; nothing to install.
+// ---------------------------------------------------------------------------
+
+// Your Whereabouts service, as in the editor (desktop/VisionAssist Rooms.html):
+// its project URL and publishable key. Filled in, browsing needs nothing and
+// signing in asks only for the email and password. (A test sets
+// window.VISIONASSIST_SERVICE before the page loads.)
+const SERVICE = window.VISIONASSIST_SERVICE || { url: "https://sdamqekmvppcickisvrd.supabase.co", key: "sb_publishable_nskx50aX7tO7b9X7_3yXJQ_hnVZctvo" };
+// Where the sample's photos are: beside this page as a file, and beside the
+// editor on the site (whereabout.store/editor/sample, this page being /market).
+const SAMPLE_DIR = window.VISIONASSIST_SAMPLE || (location.protocol === "file:" ? "sample/" : "../editor/sample/");
+
+// What may be listed: the app's categories, without what isn't for sale from a home.
+const SALE_CATEGORIES = ["furniture", "appliance", "electronics", "kitchenware", "decor", "lighting", "storage", "textile",
+  "plant", "book", "clothing", "tool", "toy", "personal", "office", "other"];
+const NOT_FOR_SALE = ["fixture", "food", "medicine"];
+const CATEGORY_NAMES = { furniture: N_("Furniture"), appliance: N_("Appliances"), electronics: N_("Electronics"), kitchenware: N_("Kitchenware"),
+  decor: N_("Decor"), lighting: N_("Lighting"), storage: N_("Storage"), textile: N_("Textiles"), plant: N_("Plants"), book: N_("Books"),
+  clothing: N_("Clothing"), tool: N_("Tools"), toy: N_("Toys"), personal: N_("Personal things"), office: N_("Office"), other: N_("Other") };
+const CONDITION_NAMES = { new: N_("New"), like_new: N_("Like new"), good: N_("Good"), fair: N_("Fair"), parts: N_("For parts") };
+const STATUS_NAMES = { draft: N_("Draft"), live: N_("Live"), sold: N_("Sold"), withdrawn: N_("Taken down") };
+const REPORT_REASONS = { not_allowed: N_("It isn't something that may be sold"), scam: N_("It looks like a scam"),
+  private: N_("A photo shows something private"), wrong: N_("The listing is wrong or misleading"), other: N_("Something else") };
+const PRICE_STEPS = [0, 2500, 5000, 10000, 25000, 50000, 100000];
+const SORT_NAMES = { new: N_("Newest first"), low: N_("Price, low to high"), high: N_("Price, high to low") };
+const MOST_PHOTOS = 8;
+const STORAGE_KEYS = { url: "va.supabase.url", key: "va.supabase.key", email: "va.email", me: "va.market.me", room: "va.market.room" };
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/** A sentence with each %@ filled in. */
+function tr(english, ...args) {
+  const text = String(english ?? "");
+  let next = 0;
+  return text.replace(/%(?:(\d+)\$)?@/g, (_, n) => String(args[n ? Number(n) - 1 : next++] ?? ""));
+}
+/** Marks English kept in a table, put through tr() where it's shown. */
+function N_(english) { return english; }
+/** A table's own entry for a key, or undefined: never what every object has ("constructor"). */
+function own(table, key) { return key != null && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined; }
+function uuid() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (Math.random() * 16) >> (c / 4)).toString(16));
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** "$120", "$7.50", "Free". */
+function money(cents, currency = "USD") {
+  const amount = Number(cents) || 0;
+  if (amount <= 0) return tr("Free");
+  const whole = amount % 100 === 0;
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(amount / 100);
+  } catch { return (amount / 100).toFixed(whole ? 0 : 2) + " " + currency; }
+}
+/** What was typed as a price, in cents: "120", "$1,200", "7.5". Null when it isn't one. */
+function priceFrom(text) {
+  const t = String(text ?? "").replace(/[$,\s]/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
+  const cents = Math.round(parseFloat(t) * 100);
+  return cents >= 0 && cents <= 100000000 ? cents : null;
+}
+/** A price as it's typed: "120", "7.50". */
+function priceText(cents) {
+  const amount = Number(cents) || 0;
+  return amount % 100 === 0 ? String(amount / 100) : (amount / 100).toFixed(2);
+}
+/** "today", "3 days ago", "2 weeks ago", or the date. */
+function ago(when) {
+  const then = new Date(when);
+  if (Number.isNaN(then.getTime())) return "";
+  const days = Math.floor((Date.now() - then.getTime()) / 86400e3);
+  if (days <= 0) return tr("today");
+  if (days === 1) return tr("yesterday");
+  if (days < 14) return tr("%@ days ago", days);
+  if (days < 60) return tr("%@ weeks ago", Math.floor(days / 7));
+  return then.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+/** A thing's size from a scan (meters: across, high, deep) as a seller would write it. */
+function sizeText(size) {
+  if (!Array.isArray(size) || size.length < 3 || !size.every((n) => Number.isFinite(n) && n > 0)) return "";
+  const inches = (m) => Math.max(1, Math.round(m * 39.37));
+  return tr("%@ in wide, %@ in high, %@ in deep", inches(size[0]), inches(size[1]), inches(size[2]));
+}
+function saleCategory(category) { return SALE_CATEGORIES.includes(category) ? category : "other"; }
+/** "floor lamp" as a title: "Floor lamp". */
+function titleFrom(name) {
+  const text = String(name ?? "").trim().replace(/\s+/g, " ");
+  return (text.charAt(0).toUpperCase() + text.slice(1)).slice(0, 80);
+}
+const PICTURE = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>';
+
+// ----- Usage: what happens here, so the market keeps getting better -----
+// Events go to the service's record_events (README, "Insights") with the
+// website's, a batch at a time: under the account when signed in, else
+// under the random ID this browser made up for the site and the editor.
+// Only kinds of things: never a title, a price, a name or a message.
+const usage = {
+  queue: [], timer: null, sending: false, refused: false,
+  session: Math.random().toString(36).slice(2) + Date.now().toString(36),
+  install() {
+    let id = store.get("va.install");
+    if (!id) { id = uuid().replace(/-/g, ""); store.set("va.install", id); }
+    return id;
+  },
+  log(name, ok, props) {
+    if (state.mode !== "remote" || !/^[a-z][a-z0-9_.]{1,60}$/.test(name)) return;
+    const event = { surface: "site", name, at: new Date().toISOString(), props: props || {}, install: this.install(), session: this.session, language: "en" };
+    if (typeof ok === "boolean") event.ok = ok;
+    this.queue.push(event);
+    if (this.queue.length > 200) this.queue.splice(0, this.queue.length - 200);
+    if (this.queue.length >= 25) this.flush();
+    else if (!this.timer) this.timer = setTimeout(() => this.flush(), 12000);
+  },
+  async flush() {
+    clearTimeout(this.timer);
+    this.timer = null;
+    const service = serviceNow();
+    if (this.sending || this.refused || !this.queue.length || !service) return;
+    this.sending = true;
+    try {
+      const headers = { apikey: service.key, "content-type": "application/json" };
+      try {
+        const token = JSON.parse(store.get("va.auth") || "null")?.access_token;
+        if (token && state.user) headers.authorization = `Bearer ${token}`;
+      } catch { /* no session kept */ }
+      const batch = this.queue.slice(0, 50);
+      const response = await fetch(`${service.url}/rest/v1/rpc/record_events`, { method: "POST", keepalive: true, headers, body: JSON.stringify({ batch }) });
+      if (response.ok || (response.status !== 401 && response.status !== 429 && response.status < 500)) this.queue.splice(0, batch.length);
+      if (response.status === 404) { this.refused = true; this.queue = []; }
+    } catch { /* offline: next time */ } finally { this.sending = false; }
+  },
+};
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") usage.flush(); });
+
+// ----- What the page knows -----
+const state = {
+  mode: "remote",           // or "sample"
+  client: null, user: null,
+  open: null,               // whether the market is on in this service (null: not asked yet)
+  route: { view: "browse" },
+  started: false,           // the first screen has shown (after it, a new screen takes the focus)
+  staying: false,           // a screen is being drawn again in place (redraw): the focus and the scroll stay
+  filters: { q: "", category: "", max: "", area: "", sort: "new" },
+  shown: [], more: false,   // what's listed below the filters
+  listed: null, listedTitle: "", scrolled: 0,   // which list that is (its shop and filters), and where it was left
+  urls: {}, urlsAt: 0,      // photo path -> a link to it, and when they were made
+  item: null, photo: 0,     // the listing open on its own page, and which photo shows
+  seller: null,             // {shop, rooms, room, items, listings, messages, admin, reports, picked, filter}
+  editing: null,            // the listing in the editor (a working copy), with the item it's from
+};
+let turn = 0;               // every navigation takes a number: an answer for an older one is dropped
+let flashTimer = null;
+
+function flash(text) {
+  const box = $("flash");
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { box.hidden = true; }, 5000);
+}
+
+function friendly(error) {
+  const text = (error && (error.message || error.error_description || error.msg)) || String(error);
+  if (/invalid login|invalid_credentials/i.test(text)) return N_("The email or password wasn't accepted.");
+  if (/email not confirmed/i.test(text)) return N_("Confirm your email first: the app sent you a link.");
+  if (error?.code === "PGRST202" || error?.code === "PGRST204" || error?.code === "PGRST205" || error?.code === "42883" || error?.code === "42P01"
+      || /could not find the|does not exist|schema cache/i.test(text))
+    return N_("The cloud database needs an update before things can be sold: run cloud/supabase-setup.sql again in Supabase's SQL Editor.");
+  if (/failed to fetch|networkerror|load failed/i.test(text)) return N_("Couldn't reach the service. Check your internet connection.");
+  if (/invalid api key|no api key|apikey/i.test(text)) return N_("Supabase didn't accept the publishable key.");
+  if (error?.code === "23505") return N_("That thing already has a listing.");
+  if (error?.code === "42501") return N_("That isn't yours to change.");
+  if (/payload too large|exceeded the maximum/i.test(text)) return N_("That photo is too big to send.");
+  return text;
+}
+
+/** Whether a request failed for want of a connection (not because the service said no). */
+function unreachable(error) { return /failed to fetch|networkerror|load failed/i.test(String((error && error.message) || error)); }
+function serviceNow() {
+  const url = SERVICE.url || store.get(STORAGE_KEYS.url), key = SERVICE.key || store.get(STORAGE_KEYS.key);
+  return url && key ? { url, key } : null;
+}
+function makeClient(url, key) {
+  if (!window.supabase || !window.supabase.createClient) throw new Error(N_("The Supabase library didn't load. Check your internet connection."));
+  // (The editor's own session: signed in there, signed in here.)
+  return window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "va.auth" } });
+}
+/** Keys that must stay on a server: a secret key, or the legacy service_role JWT. */
+function isSecretKey(key) {
+  if (key.startsWith("sb_secret_")) return true;
+  const parts = key.split(".");
+  if (parts.length !== 3) return false;
+  try { return JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")))?.role === "service_role"; } catch { return false; }
+}
+/** Every row a query matches, a page at a time (Supabase sends at most 1,000
+ *  rows a request, fewer if the project says so). `build` makes the query afresh for each page. */
+async function selectAll(build, pageSize = 1000) {
+  const rows = [];
+  for (;;) {
+    let query = build();
+    if (rows.length) query = query.gt("id", rows[rows.length - 1].id);
+    const { data, error } = await query.order("id", { ascending: true }).limit(pageSize);
+    if (error) throw error;
+    if (!data || !data.length) return rows;
+    rows.push(...data);
+  }
+}
+async function call(name, args) {
+  const { data, error } = await state.client.rpc(name, args || {});
+  if (error) throw error;
+  return data;
+}
+
+// ----- The sample: a living room's things for sale, in this page only -----
+function sampleData() {
+  const id = (n) => `5a3b1e00-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const day = (n) => new Date(Date.now() - n * 86400e3).toISOString();
+  const shop = { id: id(900), owner: id(901), name: "Maple Street moving sale", area: "Chattanooga, TN", open: true, created_at: day(12),
+    about: "We're moving in June and can't take it all. Smoke-free home. Pickup evenings and weekends." };
+  const room = { id: id(800), name: "Living room" };
+  const things = [
+    ["sofa", "Sofa", "furniture", [2.13, 0.84, 0.91], "Gray three-seat sofa", 18000, "good", "Comfortable and sturdy. One small mark on the left arm. The covers come off to wash.", "live", 2],
+    ["armchair", "Armchair", "furniture", [0.86, 0.9, 0.84], "Mustard armchair", 9500, "like_new", "Bought last year, hardly sat in. Firm cushion, wooden legs.", "live", 3],
+    ["coffeetable", "Coffee table", "furniture", [1.1, 0.42, 0.6], "Oak coffee table with a shelf", 6000, "good", "Solid oak. A few light ring marks on top.", "live", 3],
+    ["tvstand", "TV stand", "furniture", [1.5, 0.5, 0.42], "Low TV stand, two doors", 4500, "good", "Holds a 55 inch TV. Cable holes at the back.", "live", 5],
+    ["tv", "TV", "electronics", [1.23, 0.72, 0.07], "55 inch 4K TV with remote", 15000, "good", "Works perfectly. Comes with the remote and the stand feet.", "live", 5],
+    ["bookshelf", "Bookshelf", "furniture", [0.8, 1.8, 0.3], "Tall white bookshelf, five shelves", 7000, "good", "Shelves adjust. Comes apart for the car.", "live", 6],
+    ["lamp", "Floor lamp", "lighting", [0.4, 1.6, 0.4], "Brass floor lamp", 2500, "good", "Warm light, foot switch. Bulb included.", "live", 6],
+    ["speaker", "Speaker", "electronics", [0.2, 0.3, 0.2], "Bluetooth speaker", 3500, "like_new", "Loud for its size. With its charger.", "live", 7],
+    ["picture", "Picture", "decor", [0.6, 0.8, 0.04], "Framed print, 24 by 32 in", 2000, "good", "Glass front, ready to hang.", "live", 8],
+    ["plant", "Plant", "plant", [0.5, 1.1, 0.5], "Fiddle-leaf fig in its pot", 1500, "good", "About four feet tall. Likes a bright window.", "live", 9],
+    ["books", "Books", "book", [0.4, 0.25, 0.2], "A stack of novels", 0, "good", "Free to whoever comes for them.", "live", 9],
+    ["pillow", "Pillow", "textile", [0.45, 0.45, 0.15], "Two throw pillows", 800, "good", "Covers zip off.", "live", 10],
+    ["clock", "Clock", "decor", [0.3, 0.3, 0.05], "Wall clock", 1200, "good", "Quiet movement.", "sold", 11],
+    ["laptop", "Laptop", "electronics", [0.33, 0.02, 0.23], "Laptop", 0, "good", "", "draft", 1],
+    ["mug", "Mug", "kitchenware", [0.09, 0.1, 0.09], null],
+    ["candle", "Candle", "decor", [0.08, 0.1, 0.08], null],
+    ["remote", "Remote", "electronics", [0.05, 0.02, 0.18], null],
+  ];
+  const items = [], listings = [];
+  things.forEach(([key, name, category, size, title, price, condition, description, status, days], n) => {
+    const item = { id: id(100 + n), room_id: room.id, name, note: "", room: room.name, category, size, photo_path: `sample/${key}.jpg`, parent_id: null, captures: [] };
+    items.push(item);
+    if (!title) return;
+    listings.push({ id: id(200 + n), owner: shop.owner, item_id: item.id, room_id: room.id, title, description, price_cents: price, currency: "USD", condition, category,
+      size: sizeText(size), photos: [`sample/${key}.jpg`], thumb: `sample/${key}.jpg`, status, hidden_at: null, hidden_reason: null,
+      created_at: day(days + 1), updated_at: day(days), published_at: status === "draft" ? null : day(days), sold_at: status === "sold" ? day(2) : null });
+  });
+  const messages = [
+    { id: id(701), listing_id: listings[0].id, name: "Ana", contact: "ana@example.com", body: "Is the sofa still available? I could come Saturday morning.", read_at: null, created_at: day(0.2) },
+    { id: id(702), listing_id: listings[4].id, name: "Ben", contact: "+1 423 555 0142", body: "Would you take 120 for the TV?", read_at: day(1), created_at: day(1.5) },
+  ];
+  return { shop, rooms: [room], items, listings, messages, files: {} };
+}
+let sample = null;
+function sampleCard(l, whole) {
+  const s = sample.shop;
+  const card = { id: l.id, title: l.title, price_cents: l.price_cents, currency: l.currency, condition: l.condition, category: l.category, thumb: l.thumb,
+    sold: l.status === "sold", posted: l.published_at, area: s.area, shop: s.id, shop_name: s.name };
+  return whole ? { ...card, description: l.description, size: l.size, photos: [...l.photos] } : card;
+}
+function sampleShows(l) { return !l.hidden_at && (l.status === "live" || (l.status === "sold" && Date.now() - new Date(l.sold_at).getTime() < 14 * 86400e3)); }
+
+// ----- The service, or the sample standing in for it -----
+// Each answers what the cloud's functions do (cloud/supabase-setup.sql, "The market").
+const api = {
+  async isOpen() {
+    if (state.mode === "sample") return true;
+    return (await call("market_on")) === true;
+  },
+  async browse(f, skip) {
+    if (state.mode === "sample") {
+      if (!sample.shop.open) return { listings: [], more: false };
+      const words = (f.q || "").trim().toLowerCase(), place = (f.area || "").trim().toLowerCase();
+      let found = sample.listings.filter((l) => l.status === "live" && !l.hidden_at
+        && (!words || l.title.toLowerCase().includes(words) || l.description.toLowerCase().includes(words))
+        && (!f.category || l.category === f.category) && (f.max === "" || l.price_cents <= Number(f.max))
+        && (!place || sample.shop.area.toLowerCase().includes(place)) && (!f.shop || f.shop === sample.shop.id));
+      found.sort((a, b) => f.sort === "low" ? a.price_cents - b.price_cents : f.sort === "high" ? b.price_cents - a.price_cents
+        : new Date(b.published_at) - new Date(a.published_at));
+      return { listings: found.slice(skip, skip + 24).map((l) => sampleCard(l, false)), more: found.length > skip + 24 };
+    }
+    return await call("market_browse", { q: f.q || null, category: f.category || null, max_cents: f.max === "" ? null : Number(f.max),
+      area: f.area || null, shop: f.shop || null, sort: f.sort || "new", skip });
+  },
+  async listing(id) {
+    if (state.mode === "sample") {
+      const l = sample.listings.find((x) => x.id === id);
+      if (!l || !sampleShows(l) || !sample.shop.open) return { error: "not_found" };
+      return { listing: sampleCard(l, true), shop: { ...sample.shop, since: sample.shop.created_at, live: sample.listings.filter((x) => x.status === "live").length } };
+    }
+    return await call("market_listing", { listing: id });
+  },
+  async shop(id) {
+    if (state.mode === "sample") {
+      if (id !== sample.shop.id || !sample.shop.open) return { error: "not_found" };
+      return { shop: { ...sample.shop, since: sample.shop.created_at, live: sample.listings.filter((x) => x.status === "live").length } };
+    }
+    return await call("market_shop", { shop: id });
+  },
+  async message(listing, name, contact, body) {
+    if (state.mode === "sample") {
+      sample.messages.unshift({ id: uuid(), listing_id: listing, name, contact, body, read_at: null, created_at: new Date().toISOString() });
+      return { ok: true };
+    }
+    return await call("market_message", { listing, name, contact, body });
+  },
+  async report(listing, reason, note) {
+    if (state.mode === "sample") return { ok: true };
+    return await call("market_report", { listing, reason, note });
+  },
+
+  // What follows is the seller's: their own rows, under the cloud's rules.
+  async myShop() {
+    if (state.mode === "sample") return sample.shop;
+    const { data, error } = await state.client.from("market_shops").select("*").eq("owner", state.user.id).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+  async saveShop(fields, had) {
+    if (state.mode === "sample") return Object.assign(sample.shop, fields);
+    const table = state.client.from("market_shops");
+    const { data, error } = had ? await table.update(fields).eq("owner", state.user.id).select("*").single()
+                                : await table.insert(fields).select("*").single();
+    if (error) throw error;
+    return data;
+  },
+  async rooms() {
+    if (state.mode === "sample") return sample.rooms;
+    const rows = await selectAll(() => state.client.from("rooms").select("id,name,visibility,scanned_at").eq("owner", state.user.id).eq("deleted", false));
+    // (A floor mapped for a venue isn't a home's room.)
+    return rows.filter((r) => r.visibility !== "place").sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  },
+  async items(room) {
+    if (state.mode === "sample") return sample.items.filter((i) => i.room_id === room);
+    return await selectAll(() => state.client.from("items").select("id,room_id,name,note,room,category,size,photo_path,parent_id,captures")
+      .eq("room_id", room).eq("deleted", false));
+  },
+  async item(id) {
+    if (state.mode === "sample") return sample.items.find((i) => i.id === id) || null;
+    const { data, error } = await state.client.from("items").select("id,room_id,name,note,room,category,size,photo_path,parent_id,captures,deleted").eq("id", id).maybeSingle();
+    if (error) throw error;
+    return data && !data.deleted ? data : null;
+  },
+  async listings() {
+    if (state.mode === "sample") return sample.listings;
+    return await selectAll(() => state.client.from("market_listings").select("*").eq("owner", state.user.id));
+  },
+  async addListing(row) {
+    if (state.mode === "sample") {
+      const now = new Date().toISOString();
+      const listing = { ...row, owner: sample.shop.owner, hidden_at: null, hidden_reason: null, created_at: now, updated_at: now, published_at: null, sold_at: null };
+      sample.listings.push(listing);
+      return listing;
+    }
+    const { data, error } = await state.client.from("market_listings").insert(row).select("*").single();
+    if (error) throw error;
+    return data;
+  },
+  async changeListing(id, patch) {
+    if (state.mode === "sample") {
+      const l = sample.listings.find((x) => x.id === id);
+      const now = new Date().toISOString();
+      if (patch.status === "live" && l.status !== "live") {
+        if (!(patch.photos || l.photos).length) throw new Error(N_("A listing needs a photo before it goes live."));
+        l.published_at = l.published_at || now;
+      }
+      if (patch.status) l.sold_at = patch.status === "sold" ? (l.status === "sold" ? l.sold_at : now) : null;
+      return Object.assign(l, patch, { updated_at: now });
+    }
+    const { data, error } = await state.client.from("market_listings").update(patch).eq("id", id).select("*").single();
+    if (error) throw error;
+    return data;
+  },
+  async deleteListing(id) {
+    if (state.mode === "sample") { sample.listings = sample.listings.filter((x) => x.id !== id); return; }
+    const { error } = await state.client.from("market_listings").delete().eq("id", id);
+    if (error) throw error;
+  },
+  async upload(path, blob) {
+    if (state.mode === "sample") { sample.files[path] = URL.createObjectURL(blob); return; }
+    const { error } = await state.client.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+    if (error) throw error;
+  },
+  /** Files nobody needs any more: gone if they can be (the cloud lists them for the phone to delete otherwise). */
+  async discard(paths) {
+    const gone = paths.filter(Boolean);
+    if (!gone.length) return;
+    gone.forEach((p) => { delete state.urls[p]; });
+    if (state.mode === "sample") return;
+    try { await state.client.storage.from("photos").remove(gone); } catch { /* the phone will */ }
+  },
+  /** A photo's bytes: one of the seller's own (a scan's photo of a thing, or a listing's). */
+  async bytes(path) {
+    const url = (await links([path]))[path];
+    if (!url) throw new Error(N_("Couldn't read that photo."));
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(N_("Couldn't read that photo."));
+    return await response.blob();
+  },
+  async messages() {
+    if (state.mode === "sample") return sample.messages;
+    return await selectAll(() => state.client.from("market_messages").select("*").eq("owner", state.user.id));
+  },
+  async markRead(ids) {
+    if (state.mode === "sample") { sample.messages.forEach((m) => { if (ids.includes(m.id)) m.read_at = new Date().toISOString(); }); return; }
+    const { error } = await state.client.from("market_messages").update({ read_at: new Date().toISOString() }).in("id", ids);
+    if (error) throw error;
+  },
+  async deleteMessage(id) {
+    if (state.mode === "sample") { sample.messages = sample.messages.filter((m) => m.id !== id); return; }
+    const { error } = await state.client.from("market_messages").delete().eq("id", id);
+    if (error) throw error;
+  },
+  async isAdmin() {
+    if (state.mode === "sample") return false;
+    try { return (await call("is_admin")) === true; } catch { return false; }
+  },
+  async reports() { return (await call("market_reports_open")) || []; },
+  async moderate(listing, hide, reason) { return await call("market_moderate", { listing, hide, reason: reason || null }); },
+};
+
+// ----- Photos -----
+/** Links to photos by their paths: what's already linked, and the rest asked
+ *  for together (they last an hour, and are made again after 50 minutes).
+ *  A path nobody may see (a listing taken down since) gets no link. */
+async function links(paths) {
+  const wanted = [...new Set(paths.filter(Boolean))];
+  if (state.mode === "sample") {
+    return Object.fromEntries(wanted.map((p) => [p, own(sample.files, p) || SAMPLE_DIR + p.replace(/^sample\//, "")]));
+  }
+  if (Date.now() - state.urlsAt > 50 * 60e3) { state.urls = {}; state.urlsAt = Date.now(); }
+  const missing = wanted.filter((p) => !own(state.urls, p));
+  for (let i = 0; i < missing.length; i += 100) {
+    const batch = missing.slice(i, i + 100);
+    try {
+      const { data } = await state.client.storage.from("photos").createSignedUrls(batch, 3600);
+      (data || []).forEach((d) => { const url = d.signedUrl || d.signedURL; if (d.path && url && !d.error) state.urls[d.path] = url; });
+    } catch { /* the pictures stay plain */ }
+  }
+  return Object.fromEntries(wanted.map((p) => [p, own(state.urls, p) || ""]));
+}
+function picture(url, alt) {
+  return url ? `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : PICTURE;
+}
+// A photo that doesn't load (a link that ran out, the sample without its folder): the box stays plain, not broken.
+document.addEventListener("error", (event) => {
+  const img = event.target;
+  if (img instanceof HTMLImageElement && img.closest(".shot, .pic, .tile, .gallery, .thumbs")) img.replaceWith(Object.assign(document.createElement("span"), { innerHTML: PICTURE }));
+}, true);
+
+async function drawable(blob) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(blob, { imageOrientation: "from-image" }); } catch { /* an older browser: the long way */ }
+  }
+  return await new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(blob);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(N_("That file isn't a photo this browser can read."))); };
+    img.src = url;
+  });
+}
+/** A picture as a JPEG no longer than `side` on its longer side. Drawn afresh,
+ *  so nothing a camera wrote into the file (where it was taken, by what) goes along. */
+async function jpeg(source, side, quality) {
+  const scale = Math.min(1, side / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = "#ffffff";
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return await new Promise((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error(N_("Couldn't prepare that photo."))), "image/jpeg", quality));
+}
+function photoPath(listing) {
+  return state.mode === "sample" ? `sample/new-${uuid()}.jpg` : `${state.user.id}/market/${listing}/${uuid()}.jpg`;
+}
+/** The small picture a listing shows in lists, made from its cover. */
+async function coverOf(listing, source) {
+  const path = photoPath(listing);
+  await api.upload(path, await jpeg(source, 480, 0.8));
+  return path;
+}
+
+// ----- Getting around -----
+// #/ what's for sale; #/shop/ID one seller's; #/item/ID one thing;
+// #/sell the seller's side (rooms), #/sell/listings, #/sell/listing/ID,
+// #/sell/messages, #/sell/shop, #/sell/reports. ?sample is the sample.
+function parseRoute() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const id = (text) => (UUID.test(text || "") ? text : null);
+  if (parts[0] === "item" && id(parts[1])) return { view: "item", id: parts[1] };
+  if (parts[0] === "shop" && id(parts[1])) return { view: "shop", id: parts[1] };
+  if (parts[0] === "sell") {
+    if (parts[1] === "listing" && id(parts[2])) return { view: "sell", tab: "listing", id: parts[2] };
+    if (["listings", "messages", "shop", "reports"].includes(parts[1])) return { view: "sell", tab: parts[1] };
+    return { view: "sell", tab: "rooms" };
+  }
+  return { view: "browse" };
+}
+function show(view) {
+  for (const v of ["browse", "item", "sell"]) $("view-" + v).hidden = v !== view;
+}
+/** A new screen: its heading takes the focus, so a screen reader starts there.
+ *  (Not when a screen is only drawn again after a change on it: see redraw.) */
+function arrive(heading, title) {
+  document.title = title ? tr("%@ · Whereabouts Market", title) : tr("Whereabouts Market");
+  if (state.started && heading && !state.staying) { heading.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  state.started = true;
+}
+/** What had the focus, as something to find again after its screen is drawn afresh. */
+function focusKey(el) {
+  if (!el || el === document.body || !el.closest || !el.closest("main")) return null;
+  if (el.id) return "#" + CSS.escape(el.id);
+  const d = el.dataset || {};
+  if (d.act) return `[data-act="${d.act}"]` + ["id", "n", "to", "path", "hide"].filter((k) => d[k] != null).map((k) => `[data-${k}="${CSS.escape(d[k])}"]`).join("");
+  return d.pick ? `[data-pick="${CSS.escape(d.pick)}"]` : null;
+}
+/** Draws a screen again after something on it changed: the page stays scrolled where it was, and the
+ *  focus goes back to the same button when it's still there (to the heading when it isn't). */
+async function redraw(draw) {
+  const key = focusKey(document.activeElement), y = window.scrollY;
+  state.staying = true;
+  try { await draw(); } finally { state.staying = false; }
+  const again = key && document.querySelector(key);
+  if (again && !again.disabled) again.focus({ preventScroll: true });
+  else if (key) document.querySelector("#sell-title, #item-title, #browse-title")?.focus({ preventScroll: true });
+  window.scrollTo(0, y);
+}
+async function route() {
+  const mine = ++turn;
+  const from = state.route.view;
+  const r = state.route = parseRoute();
+  for (const [id, on] of [["nav-browse", r.view !== "sell"], ["nav-sell", r.view === "sell"]]) {
+    if (on) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current");
+  }
+  // (Leaving the list for one thing: where it was scrolled to, to come back to.)
+  if (!$("view-browse").hidden && r.view === "item") state.scrolled = window.scrollY;
+  try {
+    if (r.view === "item") await showItem(r.id, mine);
+    else if (r.view === "sell") await showSell(r, mine);
+    else await showBrowse(r, mine, from);
+  } catch (error) {
+    if (mine !== turn) return;
+    const box = r.view === "sell" ? $("sell-body") : r.view === "item" ? $("view-item") : $("results");
+    show(r.view === "shop" ? "browse" : r.view);
+    box.innerHTML = `<p class="notice error" role="alert" style="grid-column: 1 / -1">${esc(tr(friendly(error)))}</p>`;
+    if (r.view !== "sell" && r.view !== "item") { $("browse-status").textContent = ""; $("more").hidden = true; state.listed = null; }
+  }
+}
+function showAccount() {
+  $("account").hidden = !state.user && state.mode !== "sample";
+  $("account-email").textContent = state.mode === "sample" ? tr("The sample's seller") : state.user?.email || "";
+  $("sign-out").hidden = state.mode === "sample";
+  $("sample-banner").hidden = state.mode !== "sample";
+}
+
+// ----- What's for sale -----
+function fillFilters() {
+  $("f-category").innerHTML = `<option value="">${esc(tr("Everything"))}</option>` +
+    SALE_CATEGORIES.map((c) => `<option value="${c}">${esc(tr(CATEGORY_NAMES[c]))}</option>`).join("");
+  $("f-max").innerHTML = `<option value="">${esc(tr("Any price"))}</option>` +
+    PRICE_STEPS.map((c) => `<option value="${c}">${esc(c ? tr("Up to %@", money(c)) : tr("Free"))}</option>`).join("");
+  $("f-sort").innerHTML = Object.keys(SORT_NAMES).map((k) => `<option value="${k}">${esc(tr(SORT_NAMES[k]))}</option>`).join("");
+}
+function readFilters() {
+  state.filters = { q: $("f-q").value.trim(), category: $("f-category").value, max: $("f-max").value, area: $("f-area").value.trim(), sort: $("f-sort").value || "new" };
+}
+function cardOf(l, url) {
+  return `<a class="card" href="#/item/${esc(l.id)}">
+    <div class="shot">${picture(url, l.title)}<span class="tag${l.sold ? " sold" : ""}">${esc(l.sold ? tr("Sold") : money(l.price_cents, l.currency))}</span></div>
+    <div class="body"><span class="name">${esc(l.title)}</span><span class="where">${esc(l.area || "")}</span></div>
+  </a>`;
+}
+async function showBrowse(r, mine, from) {
+  show("browse");
+  const shop = r.view === "shop" ? r.id : null;
+  // Back from one thing to the list it was opened from: as it was, where it was.
+  if (from === "item" && state.listed === listKey(shop) && state.shown.length) {
+    document.title = state.listedTitle || tr("Whereabouts Market");
+    const opened = state.item && document.querySelector(`#results a.card[href="#/item/${state.item.listing.id}"]`);
+    window.scrollTo(0, state.scrolled || 0);
+    if (opened) opened.focus({ preventScroll: true });
+    return;
+  }
+  $("f-area-field").hidden = !!shop;
+  $("shop-head").hidden = true;
+  $("browse-title").textContent = shop ? tr("What they're selling") : tr("For sale");
+  arrive($("browse-title"), shop ? tr("A seller's things") : "");
+  if (!(await ready(mine))) return;
+  if (shop) {
+    const found = await api.shop(shop);
+    if (mine !== turn) return;
+    if (found.error) {
+      $("results").innerHTML = "";
+      $("more").hidden = true;
+      $("browse-status").textContent = found.error === "market_off" ? tr("The market isn't open in this service yet.") : tr("That seller isn't selling anything right now.");
+      return;
+    }
+    const s = found.shop;
+    $("shop-head").hidden = false;
+    $("shop-head").innerHTML = `<div class="shop-head">
+      <h2>${esc(s.name)}</h2>
+      <p class="muted">${esc([s.area, tr("selling here since %@", new Date(s.since).toLocaleDateString("en-US", { year: "numeric", month: "long" }))].filter(Boolean).join(" · "))}</p>
+      ${s.about ? `<p class="words">${esc(s.about)}</p>` : ""}
+    </div>`;
+    document.title = tr("%@ · Whereabouts Market", s.name);
+  }
+  await loadBrowse(false, mine);
+}
+function listKey(shop) { return JSON.stringify([shop, state.filters]); }
+/** The market on, the page connected: false (with the reason shown) when there's nothing to browse. */
+async function ready(mine) {
+  if (state.mode === "sample") return true;
+  if (!state.client) {
+    $("results").innerHTML = "";
+    $("more").hidden = true;
+    $("browse-status").innerHTML = `${esc(tr("This copy of the market isn't connected to a service yet."))} <a href="#/sell">${esc(tr("Connect it"))}</a>`;
+    return false;
+  }
+  if (state.open === null) {
+    try { state.open = await api.isOpen(); } catch (error) {
+      if (unreachable(error)) {
+        if (mine !== turn) return false;
+        $("results").innerHTML = "";
+        $("more").hidden = true;
+        $("browse-status").textContent = tr("Couldn't reach the service. Check your internet connection, and try again.");
+        return false;
+      }
+      // (A cloud that hasn't had the market's SQL run: the same to a buyer as one that has it off.)
+      state.open = false;
+    }
+  }
+  if (mine !== turn) return false;
+  if (!state.open) {
+    $("results").innerHTML = "";
+    $("more").hidden = true;
+    $("browse-status").textContent = tr("The market isn't open in this service yet.");
+    return false;
+  }
+  return true;
+}
+async function loadBrowse(adding, mine = turn) {
+  const filters = { ...state.filters, shop: state.route.view === "shop" ? state.route.id : null };
+  if (filters.shop) filters.area = "";
+  const skip = adding ? state.shown.length : 0;
+  $("more").disabled = true;
+  if (!adding) $("browse-status").textContent = tr("Looking…");
+  let found;
+  try { found = await api.browse(filters, skip); } finally { $("more").disabled = false; }
+  if (mine !== turn) return;
+  if (found.error) {
+    state.shown = []; state.more = false;
+    $("results").innerHTML = "";
+    $("more").hidden = true;
+    $("browse-status").textContent = tr("The market isn't open in this service yet.");
+    return;
+  }
+  const urls = await links(found.listings.map((l) => l.thumb));
+  if (mine !== turn) return;
+  state.shown = adding ? state.shown.concat(found.listings) : found.listings;
+  state.more = !!found.more;
+  state.listed = listKey(filters.shop);
+  state.listedTitle = document.title;
+  const html = found.listings.map((l) => cardOf(l, urls[l.thumb])).join("");
+  if (adding) $("results").insertAdjacentHTML("beforeend", html); else $("results").innerHTML = html;
+  $("more").hidden = !state.more;
+  const narrowed = filters.q || filters.category || filters.max !== "" || filters.area;
+  if (!state.shown.length) {
+    $("browse-status").textContent = "";
+    $("results").innerHTML = `<div class="empty" style="grid-column: 1 / -1">
+      <h2>${esc(narrowed ? tr("Nothing matches that") : filters.shop ? tr("Nothing for sale here right now") : tr("Nothing is for sale yet"))}</h2>
+      <p class="muted">${esc(narrowed ? tr("Try fewer words, another category, or any price.") : tr("Things show here as soon as someone lists them."))}</p>
+      ${narrowed ? `<button class="btn" type="button" data-act="clear-filters">${esc(tr("Show everything"))}</button>`
+                 : `<a class="btn tagged" href="#/sell">${esc(tr("Sell things from your rooms"))}</a>`}
+    </div>`;
+  } else {
+    $("browse-status").textContent = state.more ? tr("%@ things, and more below", state.shown.length)
+      : state.shown.length === 1 ? tr("1 thing") : tr("%@ things", state.shown.length);
+  }
+  if (!adding) usage.log("market.browse", null, { count: state.shown.length, words: !!filters.q, category: filters.category || "", priced: filters.max !== "", town: !!filters.area, shop: !!filters.shop, order: filters.sort });
+}
+
+// ----- One thing -----
+async function showItem(id, mine) {
+  show("item");
+  const box = $("view-item");
+  box.innerHTML = `<p class="status" role="status">${esc(tr("Loading…"))}</p>`;
+  if (state.mode !== "sample" && !state.client) { box.innerHTML = `<p class="notice">${esc(tr("This copy of the market isn't connected to a service yet."))}</p>`; return; }
+  let found;
+  try { found = await api.listing(id); } catch (error) {
+    // (To a buyer, a cloud that hasn't had the market's SQL run is one where the market isn't open.)
+    found = { error: unreachable(error) ? "unreachable" : "market_off" };
+  }
+  if (mine !== turn) return;
+  if (found.error) {
+    box.innerHTML = `<div class="empty"><h1 tabindex="-1" id="item-title">${esc(found.error === "market_off" ? tr("The market isn't open in this service yet")
+        : found.error === "unreachable" ? tr("Couldn't reach the service") : tr("That listing isn't up any more"))}</h1>
+      <p class="muted">${esc(found.error === "market_off" ? tr("Nothing is for sale here for now.")
+        : found.error === "unreachable" ? tr("Check your internet connection, and try again.") : tr("It may have sold, or the seller took it down."))}</p>
+      <a class="btn" href="#/">${esc(tr("See what's for sale"))}</a></div>`;
+    arrive($("item-title"), tr("Not found"));
+    usage.log("market.view", false, { why: found.error });
+    return;
+  }
+  const urls = await links(found.listing.photos);
+  if (mine !== turn) return;
+  state.item = { ...found, urls };
+  state.photo = 0;
+  drawItem();
+  arrive($("item-title"), found.listing.title);
+  usage.log("market.view", true, { photos: found.listing.photos.length, sold: !!found.listing.sold, category: found.listing.category });
+}
+function drawItem() {
+  const { listing: l, shop: s, urls } = state.item;
+  const photos = l.photos.filter((p) => urls[p]);
+  const me = (() => { try { return JSON.parse(store.get(STORAGE_KEYS.me) || "{}") || {}; } catch { return {}; } })();
+  $("view-item").innerHTML = `
+    <a class="back" href="#/" data-act="back"><span aria-hidden="true">←</span> ${esc(tr("Everything for sale"))}</a>
+    <div class="item">
+      <div class="gallery" id="gallery"></div>
+      <div class="stack">
+        <div class="stack tight">
+          <div><span class="tag big${l.sold ? " sold" : ""}">${esc(l.sold ? tr("Sold") : money(l.price_cents, l.currency))}</span></div>
+          <h1 id="item-title" tabindex="-1">${esc(l.title)}</h1>
+        </div>
+        <dl class="facts">
+          <dt>${esc(tr("Condition"))}</dt><dd>${esc(tr(own(CONDITION_NAMES, l.condition) || l.condition))}</dd>
+          ${l.size ? `<dt>${esc(tr("Size"))}</dt><dd>${esc(l.size)}</dd>` : ""}
+          <dt>${esc(tr("Pick up in"))}</dt><dd>${esc(s.area || tr("Ask the seller"))}</dd>
+          <dt>${esc(tr("Listed"))}</dt><dd>${esc(ago(l.posted))}</dd>
+        </dl>
+        ${l.description ? `<p class="words">${esc(l.description)}</p>` : ""}
+        <p>${esc(tr("From"))} <a href="#/shop/${esc(s.id)}">${esc(s.name)}</a>${s.live > 1 ? ` <span class="muted">${esc(tr("(%@ things for sale)", s.live))}</span>` : ""}</p>
+        ${l.sold ? `<p class="notice">${esc(tr("This has sold. The seller may have more."))}</p>` : `
+        <form class="panel stack" id="ask" novalidate>
+          <h2>${esc(tr("Ask the seller"))}</h2>
+          <div class="two">
+            <div class="field"><label for="ask-name">${esc(tr("Your name"))}</label><input id="ask-name" type="text" maxlength="60" autocomplete="name" value="${esc(me.name || "")}"></div>
+            <div class="field"><label for="ask-contact">${esc(tr("Your email or phone"))}</label><input id="ask-contact" type="text" maxlength="120" autocomplete="email" inputmode="email" value="${esc(me.contact || "")}"></div>
+          </div>
+          <div class="field"><label for="ask-body">${esc(tr("Message"))}</label><textarea id="ask-body" maxlength="1000">${esc(tr("Is this still available?"))}</textarea></div>
+          <div class="sr" aria-hidden="true"><label for="ask-website">Website</label><input id="ask-website" type="text" tabindex="-1" autocomplete="off"></div>
+          <p class="hint">${esc(tr("Only the seller sees this. They answer at the email or phone you give; nothing is paid here."))}</p>
+          <div class="notice" id="ask-note" role="status" hidden></div>
+          <div><button class="btn primary" type="submit" id="ask-send">${esc(tr("Send to the seller"))}</button></div>
+        </form>`}
+        <div class="row">
+          <button class="btn small" type="button" data-act="copy" data-copy="${esc(location.href)}">${esc(tr("Copy this page's link"))}</button>
+        </div>
+        <details class="more" id="report">
+          <summary>${esc(tr("Report this listing"))}</summary>
+          <form class="stack" id="report-form" novalidate style="margin-top: 8px">
+            <div class="field"><label for="report-reason">${esc(tr("What's wrong with it?"))}</label>
+              <select id="report-reason">${Object.keys(REPORT_REASONS).map((k) => `<option value="${k}">${esc(tr(REPORT_REASONS[k]))}</option>`).join("")}</select></div>
+            <div class="field"><label for="report-note">${esc(tr("Anything to add (optional)"))}</label><input id="report-note" type="text" maxlength="500"></div>
+            <div class="notice" id="report-result" role="status" hidden></div>
+            <div><button class="btn" type="submit">${esc(tr("Send the report"))}</button></div>
+          </form>
+        </details>
+      </div>
+    </div>`;
+  state.item.photos = photos;
+  drawGallery();
+}
+function drawGallery() {
+  const { listing: l, urls, photos } = state.item;
+  const n = photos.length;
+  const at = Math.min(Math.max(state.photo, 0), Math.max(n - 1, 0));
+  state.photo = at;
+  $("gallery").innerHTML = `
+    <div class="main">
+      ${n ? `<img src="${esc(urls[photos[at]])}" alt="${esc(n > 1 ? tr("%@: photo %@ of %@", l.title, at + 1, n) : l.title)}">` : `<div class="shot" style="height: 100%">${PICTURE}</div>`}
+      ${n > 1 ? `<button class="turn prev" type="button" data-act="photo-prev" aria-label="${esc(tr("The photo before"))}"><span aria-hidden="true">‹</span></button>
+        <button class="turn next" type="button" data-act="photo-next" aria-label="${esc(tr("The next photo"))}"><span aria-hidden="true">›</span></button>
+        <span class="count" aria-hidden="true">${at + 1} / ${n}</span>` : ""}
+    </div>
+    ${n > 1 ? `<div class="thumbs">${photos.map((p, i) => `<button type="button" data-act="photo-pick" data-n="${i}" aria-current="${i === at}" aria-label="${esc(tr("Photo %@ of %@", i + 1, n))}"><img src="${esc(urls[p])}" alt=""></button>`).join("")}</div>` : ""}`;
+}
+async function sendAsk(event) {
+  event.preventDefault();
+  const note = $("ask-note"), button = $("ask-send");
+  const name = $("ask-name").value.trim(), contact = $("ask-contact").value.trim(), body = $("ask-body").value.trim();
+  const say = (text, kind) => { note.hidden = false; note.className = "notice" + (kind ? " " + kind : ""); note.textContent = text; };
+  const reachable = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact) || /^\d{7,15}$/.test(contact.replace(/\D/g, ""));
+  if (!name || !body || contact.length < 5 || !reachable) {
+    say(tr("Add your name, an email or phone number the seller can answer at, and your message."), "error");
+    (!name ? $("ask-name") : !reachable || contact.length < 5 ? $("ask-contact") : $("ask-body")).focus();
+    return;
+  }
+  // (A box people don't see: whatever fills it in isn't a person.)
+  if ($("ask-website").value) { say(tr("Sent. The seller will answer at %@.", contact), "good"); return; }
+  button.disabled = true;
+  try {
+    const sent = await api.message(state.item.listing.id, name, contact, body);
+    if (sent.ok) {
+      store.set(STORAGE_KEYS.me, JSON.stringify({ name, contact }));
+      say(tr("Sent. The seller will answer at %@.", contact), "good");
+      $("ask-body").value = "";
+    } else {
+      say(sent.error === "slow_down" ? tr("That's a lot of messages for one day. Try again tomorrow.")
+        : sent.error === "not_found" ? tr("This listing isn't up any more, so the message wasn't sent.")
+        : sent.error === "invalid" ? tr("Add your name, an email or phone number the seller can answer at, and your message.")
+        : tr("The market isn't open in this service yet."), "error");
+    }
+    usage.log("market.message", !!sent.ok, sent.ok ? {} : { why: sent.error });
+  } catch (error) {
+    say(tr(friendly(error)), "error");
+    usage.log("market.message", false, { why: "error" });
+  } finally { button.disabled = false; }
+}
+async function sendReport(event) {
+  event.preventDefault();
+  const result = $("report-result");
+  try {
+    const sent = await api.report(state.item.listing.id, $("report-reason").value, $("report-note").value.trim());
+    result.hidden = false;
+    result.className = "notice" + (sent.ok ? " good" : " error");
+    result.textContent = sent.ok ? tr("Thank you. Whoever runs this service will look at it.")
+      : sent.error === "slow_down" ? tr("That's a lot of reports for one day. Try again tomorrow.") : tr("That listing isn't up any more.");
+    usage.log("market.report", !!sent.ok, { reason: $("report-reason").value });
+  } catch (error) {
+    result.hidden = false;
+    result.className = "notice error";
+    result.textContent = tr(friendly(error));
+  }
+}
+
+// ----- Selling -----
+async function showSell(r, mine) {
+  show("sell");
+  showAccount();
+  const signedOut = state.mode !== "sample" && !state.user;
+  $("signin").hidden = !signedOut;
+  if (signedOut) {
+    $("sell-body").innerHTML = "";
+    arrive($("signin-title"), tr("Sell"));
+    return;
+  }
+  const body = $("sell-body");
+  if (!state.seller) {
+    body.innerHTML = `<p class="status" role="status">${esc(tr("Loading your rooms…"))}</p>`;
+    const open = await api.isOpen();
+    const [shop, listings, messages, admin] = await Promise.all([api.myShop(), api.listings(), api.messages(), api.isAdmin()]);
+    if (mine !== turn) return;
+    state.open = open;
+    state.seller = { shop, listings, messages, admin, rooms: null, room: null, items: {}, picked: new Set(), filter: "all", reports: null };
+  }
+  const tab = r.tab === "reports" && !state.seller.admin ? "rooms" : r.tab;
+  if (tab === "listing") return await showEditor(r.id, mine);
+  if (tab === "listings") return await showListings(mine);
+  if (tab === "messages") return showMessages();
+  if (tab === "shop") return showShop();
+  if (tab === "reports") return await showReports(mine);
+  return await showRooms(mine);
+}
+function sellTop(tab, heading) {
+  const s = state.seller;
+  const unread = s.messages.filter((m) => !m.read_at).length;
+  const live = s.listings.filter((l) => l.status === "live").length;
+  const link = (key, href, text, extra = "") => `<a href="${href}"${tab === key ? ' aria-current="page"' : ""}>${esc(text)}${extra}</a>`;
+  return `
+    ${state.open === false ? `<p class="notice warn" role="status">${esc(tr("The market isn't open in this service yet: you can get listings ready, and they go live once it is."))}</p>` : ""}
+    <nav class="tabs" aria-label="${esc(tr("Selling"))}">
+      ${link("rooms", "#/sell", tr("Your rooms"))}
+      ${link("listings", "#/sell/listings", tr("Listings"), live ? ` <span class="count-pill" aria-label="${esc(tr("%@ live", live))}">${live}</span>` : "")}
+      ${link("messages", "#/sell/messages", tr("Messages"), unread ? ` <span class="count-pill" aria-label="${esc(tr("%@ unread", unread))}">${unread}</span>` : "")}
+      ${link("shop", "#/sell/shop", tr("Your shop"))}
+      ${s.admin ? link("reports", "#/sell/reports", tr("Reports")) : ""}
+    </nav>
+    <h1 id="sell-title" tabindex="-1">${esc(heading)}</h1>`;
+}
+function shopReady() { return !!(state.seller.shop && state.seller.shop.area && state.seller.shop.area.trim()); }
+/** The listing made from a thing: the one that's a draft or live, else the last one there was (taken down, or sold). */
+function listingOfItem(id) {
+  const rank = { live: 0, draft: 1, withdrawn: 2, sold: 3 };
+  return state.seller.listings.filter((l) => l.item_id === id)
+    .sort((a, b) => rank[a.status] - rank[b.status] || new Date(b.updated_at) - new Date(a.updated_at))[0];
+}
+function chipOf(l) {
+  if (l.hidden_at) return `<span class="chip down">${esc(tr("Taken down by the service"))}</span>`;
+  return `<span class="chip ${l.status === "live" ? "live" : l.status === "sold" ? "sold" : l.status === "withdrawn" ? "down" : ""}">${esc(tr(STATUS_NAMES[l.status]))}</span>`;
+}
+
+// The seller's rooms, and what's in the one picked: each thing with what it's doing on the market.
+async function showRooms(mine) {
+  const s = state.seller, body = $("sell-body");
+  if (!s.rooms) {
+    body.innerHTML = sellTop("rooms", tr("Pick what to sell")) + `<p class="status" role="status">${esc(tr("Loading your rooms…"))}</p>`;
+    s.rooms = await api.rooms();
+    if (mine !== turn) return;
+    const last = store.get(STORAGE_KEYS.room);
+    s.room = (s.rooms.find((r) => r.id === last) || s.rooms[0] || {}).id || null;
+  }
+  if (s.room && !s.items[s.room]) {
+    body.innerHTML = sellTop("rooms", tr("Pick what to sell")) + `<p class="status" role="status">${esc(tr("Loading what's in the room…"))}</p>`;
+    const room = s.room;
+    s.items[room] = await api.items(room);
+    if (mine !== turn) return;
+  }
+  const items = (s.items[s.room] || []).filter((i) => (i.name || "").trim().length >= 2 && !NOT_FOR_SALE.includes(i.category))
+    .sort((a, b) => SALE_CATEGORIES.indexOf(saleCategory(a.category)) - SALE_CATEGORIES.indexOf(saleCategory(b.category)) || String(a.name).localeCompare(String(b.name)));
+  const urls = await links(items.map((i) => i.photo_path));
+  if (mine !== turn) return;
+  const cards = items.map((i) => {
+    const l = listingOfItem(i.id);
+    return `<div class="card">
+      ${l ? "" : `<label class="pick"><input type="checkbox" data-pick="${esc(i.id)}"${s.picked.has(i.id) ? " checked" : ""}><span class="sr">${esc(tr("Pick %@", i.name))}</span></label>`}
+      <div class="shot">${picture(urls[i.photo_path], tr("Photo of %@ from the scan", i.name))}${l && l.status === "live" ? `<span class="tag">${esc(money(l.price_cents, l.currency))}</span>` : ""}</div>
+      <div class="body"><span class="name">${esc(i.name)}</span><span class="where">${esc(tr(own(CATEGORY_NAMES, saleCategory(i.category))))}</span></div>
+      <div class="foot">${l ? `${chipOf(l)} <a class="btn small" href="#/sell/listing/${esc(l.id)}">${esc(tr("Edit"))}</a>`
+        : `<button class="btn small tagged" type="button" data-act="sell-item" data-id="${esc(i.id)}">${esc(tr("Sell this"))}</button>`}</div>
+    </div>`;
+  }).join("");
+  body.innerHTML = sellTop("rooms", tr("Pick what to sell")) + `
+    ${shopReady() ? "" : `<p class="notice warn" style="margin-top: 12px">${esc(tr("Before anything goes live, say what buyers should call your sale and where they pick things up."))} <a href="#/sell/shop">${esc(tr("Set up your shop"))}</a></p>`}
+    ${!s.rooms.length ? `<div class="empty" style="margin-top: 16px"><h2>${esc(tr("No rooms yet"))}</h2><p class="muted">${esc(tr("Scan a room in the app (iPhone Pro) and everything in it shows here, each thing with its photo."))}</p><a class="btn" href="https://whereabout.store/">${esc(tr("Get the app"))}</a></div>` : `
+    <div class="spread" style="margin-block: 14px">
+      <div class="field" style="min-width: min(100%, 260px)"><label for="room-pick">${esc(tr("Room"))}</label>
+        <select id="room-pick">${s.rooms.map((r) => `<option value="${esc(r.id)}"${r.id === s.room ? " selected" : ""}>${esc(r.name || tr("A room"))}</option>`).join("")}</select></div>
+      <button class="btn primary" type="button" data-act="sell-picked" id="sell-picked"${s.picked.size ? "" : " hidden"}>${esc(pickedText())}</button>
+    </div>
+    ${items.length ? `<div class="grid">${cards}</div>
+      <p class="hint" style="margin-top: 12px">${esc(tr("Fixtures, food and medicine aren't shown: they aren't for selling here."))}</p>`
+      : `<div class="empty"><h2>${esc(tr("Nothing to sell in this room"))}</h2><p class="muted">${esc(tr("Scan it again in the app with naming on, and what it finds shows here."))}</p></div>`}`}`;
+  arrive($("sell-title"), tr("Sell"));
+}
+function pickedText() {
+  const n = state.seller.picked.size;
+  return n === 1 ? tr("Make a draft of the 1 picked") : tr("Make drafts of the %@ picked", n);
+}
+/** A draft made from a thing in a room: its name, its size, and a copy of the scan's photo of it. */
+async function draftFrom(item) {
+  const row = { id: uuid(), item_id: item.id, room_id: item.room_id, title: titleFrom(item.name), description: (item.note || "").slice(0, 2000),
+    price_cents: 0, currency: "USD", condition: "good", category: saleCategory(item.category), size: sizeText(item.size).slice(0, 80),
+    photos: [], thumb: null, status: "draft" };
+  let listing = await api.addListing(row);
+  state.seller.listings.push(listing);
+  if (item.photo_path) {
+    try { listing = await addScanPhoto(listing, item.photo_path); } catch { /* a draft without its photo: added in the editor */ }
+  }
+  return listing;
+}
+/** A copy of one of the scan's photos, onto a listing. (The sample's pictures are files beside the page: listed as they are.) */
+async function addScanPhoto(listing, path) {
+  if (state.mode === "sample") {
+    if (listing.photos.length >= MOST_PHOTOS) throw new Error(N_("A listing holds eight photos. Take one off first."));
+    return keep(await api.changeListing(listing.id, { photos: [...listing.photos, path], thumb: listing.thumb || path }));
+  }
+  return await addPhoto(listing, await api.bytes(path));
+}
+function keep(listing) {
+  const all = state.seller.listings, at = all.findIndex((l) => l.id === listing.id);
+  if (at >= 0) all[at] = listing; else all.push(listing);
+  if (state.editing && state.editing.listing.id === listing.id) state.editing.listing = listing;
+  return listing;
+}
+/** One more photo on a listing: sized for a listing, stored in its folder, and its cover made when it's the first. */
+async function addPhoto(listing, blob) {
+  if (listing.photos.length >= MOST_PHOTOS) throw new Error(N_("A listing holds eight photos. Take one off first."));
+  const source = await drawable(blob);
+  const path = photoPath(listing.id);
+  await api.upload(path, await jpeg(source, 1600, 0.85));
+  const patch = { photos: [...listing.photos, path] };
+  if (!listing.photos.length) patch.thumb = await coverOf(listing.id, source);
+  try {
+    return keep(await api.changeListing(listing.id, patch));
+  } catch (error) {
+    api.discard([path, patch.thumb]);
+    throw error;
+  }
+}
+/** The photos in a new order, or with one gone: the cover follows the first. */
+async function setPhotos(listing, photos, gone = []) {
+  const patch = { photos };
+  const old = listing.thumb;
+  if (photos[0] !== listing.photos[0]) {
+    patch.thumb = !photos.length ? null : state.mode === "sample" ? photos[0] : await coverOf(listing.id, await drawable(await api.bytes(photos[0])));
+  }
+  const saved = keep(await api.changeListing(listing.id, patch));
+  api.discard([...gone, "thumb" in patch ? old : null]);
+  return saved;
+}
+
+// One listing, edited: what it says, its photos (kept as they change), and where it stands.
+async function showEditor(id, mine) {
+  const s = state.seller, body = $("sell-body");
+  const listing = s.listings.find((l) => l.id === id);
+  if (!listing) {
+    body.innerHTML = sellTop("listings", tr("That listing isn't here")) + `<p class="muted">${esc(tr("It may have been deleted."))} <a href="#/sell/listings">${esc(tr("Your listings"))}</a></p>`;
+    arrive($("sell-title"), tr("Sell"));
+    return;
+  }
+  if (!state.editing || state.editing.listing.id !== id) {
+    state.editing = { listing, item: null, form: null, free: null, sure: false, busy: false };
+    if (listing.item_id) {
+      try { state.editing.item = await api.item(listing.item_id); } catch { /* the listing stands without it */ }
+      if (mine !== turn) return;
+    }
+  }
+  await drawEditor(mine);
+  arrive($("sell-title"), state.editing.listing.title);
+}
+async function drawEditor(mine = turn) {
+  const e = state.editing, l = e.listing, body = $("sell-body");
+  const fromScan = scanPhotos(e).filter((p) => !l.photos.includes(p));
+  const urls = await links([...l.photos, ...fromScan]);
+  if (mine !== turn || state.editing !== e) return;
+  const full = l.photos.length >= MOST_PHOTOS;
+  // Free: ticked here since, or a listing that went out at no price (a new draft has none yet, which isn't free).
+  const free = e.free !== null ? e.free : !l.price_cents && !(l.status === "draft" && !l.published_at);
+  const link = location.href.replace(/#.*$/, "") + "#/item/" + l.id;
+  const kept = e.form || {};
+  const value = (key, fallback) => esc(key in kept ? kept[key] : fallback);
+  body.innerHTML = sellTop("listings", l.title) + `
+    <p style="margin-top: 6px"><a class="back" href="#/sell/listings"><span aria-hidden="true">←</span> ${esc(tr("Your listings"))}</a> ${chipOf(l)}
+      ${e.item ? `<span class="muted">${esc(tr("From your scan: %@", e.item.name))}</span>` : ""}</p>
+    ${l.hidden_at ? `<p class="notice error" role="status">${esc(tr("Whoever runs this service took this listing down: %@ Fix it, then write to support to have it looked at again.", l.hidden_reason ? l.hidden_reason + "." : ""))}</p>` : ""}
+    ${l.status === "live" && !l.hidden_at ? `<p class="notice good">${esc(tr("Live. Anyone with this link sees it:"))} <a class="copyable" href="${esc(link)}">${esc(link)}</a>
+      <button class="btn small" type="button" data-act="copy" data-copy="${esc(link)}">${esc(tr("Copy"))}</button></p>` : ""}
+    <div class="editor" style="margin-top: 14px">
+      <section class="panel stack" aria-labelledby="photos-title">
+        <h2 id="photos-title">${esc(tr("Photos"))}</h2>
+        ${l.photos.length ? `<div class="tiles">${l.photos.map((p, i) => `<div class="tile">
+            ${urls[p] ? `<img src="${esc(urls[p])}" alt="${esc(tr("Photo %@ of %@", i + 1, l.photos.length))}">` : `<div class="shot">${PICTURE}</div>`}
+            ${i === 0 ? `<span class="cover">${esc(tr("Cover"))}</span>` : ""}
+            <div class="bar">
+              <button type="button" data-act="photo-left" data-n="${i}"${i === 0 ? " disabled" : ""} aria-label="${esc(tr("Move photo %@ earlier", i + 1))}"><span aria-hidden="true">←</span></button>
+              <button type="button" data-act="photo-right" data-n="${i}"${i === l.photos.length - 1 ? " disabled" : ""} aria-label="${esc(tr("Move photo %@ later", i + 1))}"><span aria-hidden="true">→</span></button>
+              <button type="button" data-act="photo-remove" data-n="${i}" aria-label="${esc(tr("Take photo %@ off the listing", i + 1))}"><span aria-hidden="true">✕</span></button>
+            </div>
+          </div>`).join("")}</div>` : `<p class="muted">${esc(tr("No photos yet. A listing needs at least one."))}</p>`}
+        <div class="row">
+          <button class="btn" type="button" data-act="photo-add"${full ? " disabled" : ""}>${esc(tr("Add photos"))}</button>
+          <input class="sr" type="file" id="photo-files" accept="image/*" multiple tabindex="-1" aria-hidden="true">
+          <span class="hint" id="photo-busy" role="status"></span>
+        </div>
+        ${fromScan.length ? `<div class="stack tight">
+          <span class="label">${esc(tr("From the scan"))}</span>
+          <div class="tiles">${fromScan.map((p, i) => `<div class="tile">
+            ${urls[p] ? `<img src="${esc(urls[p])}" alt="${esc(p === e.item.photo_path ? tr("The scan's photo of it") : tr("A close-up from the scan"))}">` : `<div class="shot">${PICTURE}</div>`}
+            <div class="bar"><button type="button" data-act="photo-scan" data-path="${esc(p)}"${full ? " disabled" : ""}>${esc(tr("Add"))}</button></div>
+          </div>`).join("")}</div>
+        </div>` : ""}
+        <p class="hint">${esc(tr("Photos are kept as you change them, and everyone sees them once the listing is live. Look each one over first: no people, mail, screens, or anything else you'd keep to yourself. The first is the cover."))}</p>
+      </section>
+      <form class="panel stack" id="listing-form" novalidate>
+        <h2>${esc(tr("What it says"))}</h2>
+        <div class="field"><label for="l-title">${esc(tr("Title"))}</label><input id="l-title" type="text" maxlength="80" value="${value("title", l.title)}"></div>
+        <div class="two">
+          <div class="field"><label for="l-price">${esc(tr("Price, in dollars"))}</label>
+            <input id="l-price" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(tr("40"))}" value="${value("price", l.price_cents ? priceText(l.price_cents) : "")}"${free ? " disabled" : ""}></div>
+          <label class="check" style="align-self: end"><input type="checkbox" id="l-free"${free ? " checked" : ""}> ${esc(tr("Free"))}</label>
+        </div>
+        <div class="two">
+          <div class="field"><label for="l-condition">${esc(tr("Condition"))}</label>
+            <select id="l-condition">${Object.keys(CONDITION_NAMES).map((k) => `<option value="${k}"${(kept.condition || l.condition) === k ? " selected" : ""}>${esc(tr(CONDITION_NAMES[k]))}</option>`).join("")}</select></div>
+          <div class="field"><label for="l-category">${esc(tr("Category"))}</label>
+            <select id="l-category">${SALE_CATEGORIES.map((k) => `<option value="${k}"${(kept.category || l.category) === k ? " selected" : ""}>${esc(tr(CATEGORY_NAMES[k]))}</option>`).join("")}</select></div>
+        </div>
+        <div class="field"><label for="l-size">${esc(tr("Size (optional)"))}</label><input id="l-size" type="text" maxlength="80" value="${value("size", l.size)}">
+          ${e.item && sizeText(e.item.size) ? `<span class="hint">${esc(tr("The scan measured it: %@.", sizeText(e.item.size)))}</span>` : ""}</div>
+        <div class="field"><label for="l-description">${esc(tr("Description"))}</label>
+          <textarea id="l-description" maxlength="2000" placeholder="${esc(tr("What a buyer should know: how old, what's worn, what comes with it."))}">${value("description", l.description)}</textarea></div>
+        <div class="notice error" id="listing-error" role="alert" hidden></div>
+        <div class="row">
+          ${l.status === "draft" ? `<button class="btn primary" type="button" data-act="l-publish">${esc(tr("Publish"))}</button><button class="btn" type="submit">${esc(tr("Save the draft"))}</button>` : ""}
+          ${l.status === "live" ? `<button class="btn primary" type="submit">${esc(tr("Save"))}</button><button class="btn" type="button" data-act="l-status" data-to="sold">${esc(tr("Mark as sold"))}</button><button class="btn" type="button" data-act="l-status" data-to="withdrawn">${esc(tr("Take it down"))}</button>` : ""}
+          ${l.status === "withdrawn" ? `<button class="btn primary" type="button" data-act="l-publish">${esc(tr("Publish again"))}</button><button class="btn" type="submit">${esc(tr("Save"))}</button>` : ""}
+          ${l.status === "sold" ? `<button class="btn" type="button" data-act="l-publish">${esc(tr("Put it back on sale"))}</button><button class="btn" type="submit">${esc(tr("Save"))}</button>` : ""}
+          <button class="btn danger" type="button" data-act="l-delete" style="margin-inline-start: auto">${esc(e.sure ? tr("Yes, delete it") : tr("Delete"))}</button>
+        </div>
+      </form>
+    </div>`;
+}
+/** The scan's photos of the thing a listing was made from: its own, then its close-ups. */
+function scanPhotos(e) {
+  return e.item ? [e.item.photo_path, ...((e.item.captures || []).map((c) => c.path))].filter(Boolean) : [];
+}
+/** What's typed in the editor, as the listing's fields; a string when it can't be saved (what to fix). */
+function readListing(toPublish) {
+  const title = $("l-title").value.trim(), free = $("l-free").checked;
+  const price = free ? 0 : priceFrom($("l-price").value);
+  if (title.length < 2) return tr("Give it a title: what it is, in a few words.");
+  if (price === null) {
+    if ($("l-price").value.trim() || toPublish) return tr("Give it a price in dollars, like 40 or 12.50, or tick Free.");
+  }
+  if (toPublish && !free && price === 0) return tr("Give it a price above zero, or tick Free.");
+  return { title, price_cents: price ?? 0, condition: $("l-condition").value, category: $("l-category").value,
+    size: $("l-size").value.trim().slice(0, 80), description: $("l-description").value.trim() };
+}
+/** Keeps what's typed across a redraw of the editor (after a photo changes). */
+function holdForm() {
+  if (!$("listing-form") || !state.editing) return;
+  state.editing.form = { title: $("l-title").value, price: $("l-price").value, condition: $("l-condition").value, category: $("l-category").value,
+    size: $("l-size").value, description: $("l-description").value };
+  state.editing.free = $("l-free").checked;
+}
+async function saveListing(to) {
+  const e = state.editing, error = $("listing-error");
+  const fields = readListing(to === "live" || (!to && e.listing.status === "live"));
+  error.hidden = true;
+  if (typeof fields === "string") { error.textContent = fields; error.hidden = false; return; }
+  if (to === "live" && !e.listing.photos.length) { error.textContent = tr("Add a photo first: a listing needs at least one."); error.hidden = false; return; }
+  if (to === "live" && !shopReady()) {
+    holdForm();
+    error.innerHTML = `${esc(tr("First say what buyers should call your sale and where they pick things up."))} <a href="#/sell/shop">${esc(tr("Set up your shop"))}</a>`;
+    error.hidden = false;
+    return;
+  }
+  const was = e.listing.status;
+  try {
+    keep(await api.changeListing(e.listing.id, to ? { ...fields, status: to } : fields));
+    e.form = null; e.free = null; e.sure = false;
+    flash(to === "live" ? tr("Published. Everyone can see it now.") : to === "sold" ? tr("Marked as sold.") : to === "withdrawn" ? tr("Taken down.") : tr("Saved."));
+    if (to && to !== was) usage.log(to === "live" ? "market.publish" : to === "sold" ? "market.sold" : "market.takedown", true, { photos: e.listing.photos.length, free: !fields.price_cents });
+    await redraw(() => drawEditor());
+  } catch (problem) {
+    error.textContent = tr(friendly(problem));
+    error.hidden = false;
+    if (to) usage.log(to === "live" ? "market.publish" : "market.status", false);
+  }
+}
+/** A change to the photos: one at a time, what's typed kept through it, the editor drawn again after. */
+async function photoWork(text, work) {
+  const e = state.editing;
+  if (!e || e.busy) return;
+  e.busy = true;
+  const busy = $("photo-busy");
+  if (busy) busy.textContent = text;
+  holdForm();
+  try { await work(); } catch (error) { flash(tr(friendly(error))); } finally { e.busy = false; }
+  if (state.editing === e && state.route.tab === "listing") await redraw(() => drawEditor());
+}
+async function addFiles(files) {
+  const l = () => state.editing.listing;
+  const room = MOST_PHOTOS - l().photos.length;
+  const chosen = [...files].slice(0, Math.max(room, 0));
+  await photoWork(tr("Adding…"), async () => {
+    for (const file of chosen) await addPhoto(l(), file);
+    if (files.length > chosen.length) flash(tr("A listing holds eight photos: the rest weren't added."));
+    usage.log("market.photo", true, { from: "file", count: chosen.length });
+  });
+}
+
+// Every listing the seller has, by where it stands.
+async function showListings(mine) {
+  const s = state.seller, body = $("sell-body");
+  const counts = { all: s.listings.length };
+  for (const l of s.listings) counts[l.status] = (counts[l.status] || 0) + 1;
+  const showing = s.listings.filter((l) => s.filter === "all" || l.status === s.filter).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  const urls = await links(showing.map((l) => l.thumb));
+  if (mine !== turn) return;
+  const pill = (key, text) => `<button type="button" data-act="filter" data-to="${key}" aria-pressed="${s.filter === key}">${esc(text)} ${counts[key] || 0}</button>`;
+  body.innerHTML = sellTop("listings", tr("Your listings")) + `
+    <div class="pills" role="group" aria-label="${esc(tr("Which listings"))}" style="margin-block: 14px">
+      ${pill("all", tr("All"))}${pill("live", tr("Live"))}${pill("draft", tr("Drafts"))}${pill("sold", tr("Sold"))}${pill("withdrawn", tr("Taken down"))}
+    </div>
+    ${showing.length ? `<div class="rows">${showing.map((l) => `<div class="rowcard">
+        <div class="pic">${picture(urls[l.thumb], "")}</div>
+        <div class="stack tight" style="min-width: 0">
+          <a href="#/sell/listing/${esc(l.id)}" style="font-weight: 600; overflow-wrap: anywhere">${esc(l.title)}</a>
+          <div class="row" style="gap: 8px">${chipOf(l)}<span>${esc(l.status === "draft" && !l.price_cents ? tr("No price yet") : money(l.price_cents, l.currency))}</span><span class="muted">${esc(tr("changed %@", ago(l.updated_at)))}</span></div>
+        </div>
+        <div class="acts">
+          ${l.status === "live" ? `<button class="btn small" type="button" data-act="quick-sold" data-id="${esc(l.id)}">${esc(tr("Sold"))}</button>` : ""}
+          <a class="btn small" href="#/sell/listing/${esc(l.id)}">${esc(tr("Edit"))}</a>
+        </div>
+      </div>`).join("")}</div>`
+      : `<div class="empty"><h2>${esc(s.listings.length ? tr("None like that") : tr("Nothing listed yet"))}</h2>
+          <p class="muted">${esc(tr("Pick things from a room, give each a price, and publish."))}</p><a class="btn tagged" href="#/sell">${esc(tr("Pick what to sell"))}</a></div>`}`;
+  arrive($("sell-title"), tr("Your listings"));
+}
+
+// What buyers wrote: the newest first, with how to answer each.
+function contactLink(contact) {
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) return `<a href="mailto:${encodeURIComponent(contact)}">${esc(contact)}</a>`;
+  const digits = contact.replace(/[^\d+]/g, "");
+  return /^\+?\d{7,15}$/.test(digits) ? `<a href="tel:${esc(digits)}">${esc(contact)}</a>` : esc(contact);
+}
+function showMessages() {
+  const s = state.seller, body = $("sell-body");
+  const letters = [...s.messages].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const unread = letters.filter((m) => !m.read_at).length;
+  body.innerHTML = sellTop("messages", tr("Messages from buyers")) + `
+    <div class="spread" style="margin-block: 12px">
+      <p class="muted">${esc(tr("Answer at the email or phone each buyer left. Messages are kept for half a year."))}</p>
+      ${unread ? `<button class="btn small" type="button" data-act="read-all">${esc(tr("Mark all as read"))}</button>` : ""}
+    </div>
+    ${letters.length ? `<div class="rows">${letters.map((m) => {
+      const l = s.listings.find((x) => x.id === m.listing_id);
+      return `<article class="letter${m.read_at ? "" : " unread"}">
+        <div class="spread"><strong>${esc(m.name)}${m.read_at ? "" : ` <span class="chip">${esc(tr("New"))}</span>`}</strong><span class="muted">${esc(ago(m.created_at))}</span></div>
+        <p class="words">${esc(m.body)}</p>
+        <p>${esc(tr("Answer at"))} ${contactLink(m.contact)}
+          <button class="btn small quiet" type="button" data-act="copy" data-copy="${esc(m.contact)}">${esc(tr("Copy"))}</button></p>
+        <div class="spread">
+          <span class="muted">${l ? `${esc(tr("About"))} <a href="#/sell/listing/${esc(l.id)}">${esc(l.title)}</a>` : esc(tr("About a listing that's gone"))}</span>
+          <span class="row">${m.read_at ? "" : `<button class="btn small" type="button" data-act="read" data-id="${esc(m.id)}">${esc(tr("Mark as read"))}</button>`}
+            <button class="btn small danger" type="button" data-act="forget" data-id="${esc(m.id)}">${esc(tr("Delete"))}</button></span>
+        </div>
+      </article>`;
+    }).join("")}</div>` : `<div class="empty"><h2>${esc(tr("No messages yet"))}</h2><p class="muted">${esc(tr("When a buyer asks about something you've listed, it shows here."))}</p></div>`}`;
+  arrive($("sell-title"), tr("Messages"));
+}
+
+// The shop: what buyers call the sale, and where things are picked up.
+function showShop() {
+  const s = state.seller, shop = s.shop || { name: "", area: "", about: "", open: true }, body = $("sell-body");
+  const link = shop.id ? location.href.replace(/#.*$/, "") + "#/shop/" + shop.id : "";
+  body.innerHTML = sellTop("shop", tr("Your shop")) + `
+    <form class="panel stack" id="shop-form" novalidate style="margin-top: 14px; max-width: 640px">
+      <div class="field"><label for="s-name">${esc(tr("What buyers see it called"))}</label><input id="s-name" type="text" maxlength="60" value="${esc(shop.name)}" placeholder="${esc(tr("Maple Street moving sale"))}"></div>
+      <div class="field"><label for="s-area">${esc(tr("Where things are picked up"))}</label><input id="s-area" type="text" maxlength="80" value="${esc(shop.area)}" placeholder="${esc(tr("Town and state"))}">
+        <span class="hint">${esc(tr("A town or a neighborhood, never your address: you give that to a buyer yourself once you've agreed."))}</span></div>
+      <div class="field"><label for="s-about">${esc(tr("About the sale (optional)"))}</label><textarea id="s-about" maxlength="600" placeholder="${esc(tr("Why you're selling, when pickup works, what you take as payment."))}">${esc(shop.about)}</textarea></div>
+      <label class="check"><input type="checkbox" id="s-open"${shop.open ? " checked" : ""}> ${esc(tr("Open: my live listings show to everyone"))}</label>
+      <div class="notice error" id="shop-error" role="alert" hidden></div>
+      <div><button class="btn primary" type="submit">${esc(tr("Save"))}</button></div>
+      ${link ? `<p class="notice">${esc(tr("Your shop's link, to send to people:"))} <a class="copyable" href="${esc(link)}">${esc(link)}</a>
+        <button class="btn small" type="button" data-act="copy" data-copy="${esc(link)}">${esc(tr("Copy"))}</button></p>` : ""}
+    </form>`;
+  arrive($("sell-title"), tr("Your shop"));
+}
+async function saveShop(event) {
+  event.preventDefault();
+  const s = state.seller, error = $("shop-error");
+  const fields = { name: $("s-name").value.trim(), area: $("s-area").value.trim(), about: $("s-about").value.trim(), open: $("s-open").checked };
+  error.hidden = true;
+  if (fields.name.length < 2 || !fields.area) {
+    error.textContent = tr("Give the sale a name and say where things are picked up.");
+    error.hidden = false;
+    (fields.name.length < 2 ? $("s-name") : $("s-area")).focus();
+    return;
+  }
+  try {
+    s.shop = await api.saveShop(fields, !!s.shop);
+    flash(tr("Saved."));
+    usage.log("market.shop", true, { open: fields.open });
+    showShop();
+  } catch (problem) {
+    error.textContent = tr(friendly(problem));
+    error.hidden = false;
+  }
+}
+
+// For whoever runs the service: listings people reported, to take down or leave.
+async function showReports(mine) {
+  const s = state.seller, body = $("sell-body");
+  body.innerHTML = sellTop("reports", tr("Reported listings")) + `<p class="status" role="status">${esc(tr("Loading…"))}</p>`;
+  s.reports = await api.reports();
+  const urls = await links(s.reports.flatMap((r) => r.photos || []));
+  if (mine !== turn) return;
+  body.innerHTML = sellTop("reports", tr("Reported listings")) + (s.reports.length ? `<div class="rows" style="margin-top: 14px">${s.reports.map((r) => `<article class="letter">
+      <div class="spread"><strong>${esc(r.title)}</strong><span class="muted">${esc(ago(r.at))}</span></div>
+      <p>${esc(tr(own(REPORT_REASONS, r.reason) || r.reason))}${r.note ? `: <span class="words">${esc(r.note)}</span>` : ""}</p>
+      <p class="muted">${esc(tr("From %@ · %@ · reported %@ times", r.shop_name || tr("a shop that's gone"), tr(own(STATUS_NAMES, r.status) || r.status), r.reports))}${r.hidden ? ` · ${esc(tr("already taken down"))}` : ""}</p>
+      ${(r.photos || []).length ? `<div class="thumbs">${r.photos.map((p) => urls[p] ? `<a href="${esc(urls[p])}" target="_blank" rel="noopener" style="flex: 0 0 96px"><img src="${esc(urls[p])}" alt="${esc(tr("One of its photos"))}" style="width: 96px; height: 96px; object-fit: cover; border-radius: 8px"></a>` : "").join("")}</div>` : ""}
+      ${r.description ? `<p class="words muted">${esc(r.description)}</p>` : ""}
+      <div class="field"><label for="why-${esc(r.id)}">${esc(tr("Why it's coming down (the seller is shown this)"))}</label><input id="why-${esc(r.id)}" type="text" maxlength="200" value="${esc(tr(own(REPORT_REASONS, r.reason) || ""))}"></div>
+      <div class="row"><button class="btn danger small" type="button" data-act="moderate" data-hide="1" data-id="${esc(r.id)}" data-listing="${esc(r.listing)}">${esc(tr("Take it down"))}</button>
+        <button class="btn small" type="button" data-act="moderate" data-hide="0" data-id="${esc(r.id)}" data-listing="${esc(r.listing)}">${esc(r.hidden ? tr("Put it back") : tr("Leave it up"))}</button></div>
+    </article>`).join("")}</div>` : `<div class="empty" style="margin-top: 14px"><h2>${esc(tr("Nothing reported"))}</h2><p class="muted">${esc(tr("When someone reports a listing, it waits here for you."))}</p></div>`);
+  arrive($("sell-title"), tr("Reports"));
+}
+
+// ----- Signing in and out -----
+async function signIn(event) {
+  event.preventDefault();
+  const url = (SERVICE.url || $("cfg-url").value.trim()).replace(/\/+$/, ""), key = SERVICE.key || $("cfg-key").value.trim();
+  const email = $("cfg-email").value.trim(), password = $("cfg-password").value;
+  const error = $("signin-error"), button = $("signin-button");
+  error.hidden = true;
+  if (!url || !key || !email || !password) { error.textContent = tr("Fill in every field."); error.hidden = false; return; }
+  if (isSecretKey(key)) { error.textContent = tr("That's a secret key, which must stay on a server. Paste the publishable key (sb_publishable_…) or the anon key instead."); error.hidden = false; return; }
+  button.disabled = true;
+  button.textContent = tr("Signing in…");
+  try {
+    const client = state.client && SERVICE.url ? state.client : makeClient(/^https?:\/\//i.test(url) ? url : "https://" + url, key);
+    const { data, error: refused } = await client.auth.signInWithPassword({ email, password });
+    if (refused) throw refused;
+    if (!SERVICE.url) { store.set(STORAGE_KEYS.url, url); store.set(STORAGE_KEYS.key, key); }
+    store.set(STORAGE_KEYS.email, email);
+    $("cfg-password").value = "";
+    state.client = client;
+    state.user = data.user;
+    state.seller = null;
+    state.urls = {};
+    state.open = null;
+    usage.log("market.signin", true);
+    showAccount();
+    await route();
+  } catch (problem) {
+    usage.log("market.signin", false);
+    error.textContent = tr(friendly(problem));
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = tr("Sign in");
+  }
+}
+async function signOut() {
+  try { await state.client.auth.signOut(); } catch { /* already signed out */ }
+  state.user = null;
+  state.seller = null;
+  state.editing = null;
+  state.urls = {};
+  showAccount();
+  flash(tr("Signed out."));
+  if (state.route.view === "sell") location.hash = "#/"; else route();
+}
+
+// ----- What's pressed -----
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); flash(tr("Copied.")); }
+  catch { flash(tr("Couldn't copy: select it and copy it by hand.")); }
+}
+const acts = {
+  more() { loadBrowse(true).catch((error) => flash(tr(friendly(error)))); },
+  "clear-filters"() {
+    $("f-q").value = ""; $("f-category").value = ""; $("f-max").value = ""; $("f-area").value = "";
+    readFilters();
+    loadBrowse(false).catch((error) => flash(tr(friendly(error))));
+  },
+  back(el, event) {
+    // (Back to the list as it was, when that's where they came from.)
+    if (state.shown.length && history.length > 1) { event.preventDefault(); history.back(); }
+  },
+  copy(el) { copy(el.dataset.copy || ""); },
+  "photo-prev"() { const n = state.item.photos.length; state.photo = (state.photo + n - 1) % n; drawGallery(); },
+  "photo-next"() { const n = state.item.photos.length; state.photo = (state.photo + 1) % n; drawGallery(); },
+  "photo-pick"(el) { state.photo = Number(el.dataset.n) || 0; drawGallery(); },
+
+  async "sell-item"(el) {
+    const s = state.seller, item = (s.items[s.room] || []).find((i) => i.id === el.dataset.id);
+    if (!item) return;
+    el.disabled = true;
+    el.textContent = tr("Making the draft…");
+    try {
+      const listing = await draftFrom(item);
+      usage.log("market.draft", true, { count: 1, photo: listing.photos.length > 0 });
+      location.hash = "#/sell/listing/" + listing.id;
+    } catch (error) { flash(tr(friendly(error))); route(); }
+  },
+  async "sell-picked"(el) {
+    const s = state.seller, items = (s.items[s.room] || []).filter((i) => s.picked.has(i.id) && !listingOfItem(i.id));
+    el.disabled = true;
+    let made = 0;
+    try {
+      for (const item of items) {
+        el.textContent = tr("Making draft %@ of %@…", made + 1, items.length);
+        await draftFrom(item);
+        made += 1;
+      }
+    } catch (error) { flash(tr(friendly(error))); }
+    s.picked.clear();
+    s.filter = "draft";
+    usage.log("market.draft", made === items.length, { count: made });
+    if (made) { flash(made === 1 ? tr("1 draft made. Give it a price and publish.") : tr("%@ drafts made. Give each a price and publish.", made)); location.hash = "#/sell/listings"; }
+    else route();
+  },
+  "l-publish"() { saveListing("live"); },
+  "l-status"(el) { saveListing(el.dataset.to); },
+  async "l-delete"() {
+    const e = state.editing;
+    if (!e.sure) { holdForm(); e.sure = true; await redraw(() => drawEditor()); return; }
+    try {
+      const gone = [...e.listing.photos, e.listing.thumb];
+      await api.deleteListing(e.listing.id);
+      state.seller.listings = state.seller.listings.filter((l) => l.id !== e.listing.id);
+      state.editing = null;
+      api.discard(gone);
+      flash(tr("Deleted."));
+      usage.log("market.delete", true);
+      location.hash = "#/sell/listings";
+    } catch (error) { flash(tr(friendly(error))); }
+  },
+  "photo-add"() { $("photo-files").click(); },
+  "photo-scan"(el) {
+    const e = state.editing, path = scanPhotos(e).find((p) => p === el.dataset.path);
+    if (!path) return;
+    photoWork(tr("Adding…"), async () => { await addScanPhoto(e.listing, path); usage.log("market.photo", true, { from: "scan", count: 1 }); });
+  },
+  "photo-left"(el) { movePhoto(Number(el.dataset.n), -1); },
+  "photo-right"(el) { movePhoto(Number(el.dataset.n), 1); },
+  "photo-remove"(el) {
+    const l = state.editing.listing, n = Number(el.dataset.n), gone = l.photos[n];
+    if (l.status === "live" && l.photos.length === 1) { flash(tr("A live listing keeps at least one photo. Add another first, or take the listing down.")); return; }
+    photoWork(tr("Taking it off…"), () => setPhotos(l, l.photos.filter((_, i) => i !== n), [gone]));
+  },
+  filter(el) { state.seller.filter = el.dataset.to; redraw(route); },
+  async "quick-sold"(el) {
+    try {
+      keep(await api.changeListing(el.dataset.id, { status: "sold" }));
+      flash(tr("Marked as sold."));
+      usage.log("market.sold", true, { quick: true });
+    } catch (error) { flash(tr(friendly(error))); }
+    redraw(route);
+  },
+  async read(el) { await markRead([el.dataset.id]); },
+  async "read-all"() { await markRead(state.seller.messages.filter((m) => !m.read_at).map((m) => m.id)); },
+  async forget(el) {
+    try {
+      await api.deleteMessage(el.dataset.id);
+      state.seller.messages = state.seller.messages.filter((m) => m.id !== el.dataset.id);
+    } catch (error) { flash(tr(friendly(error))); }
+    redraw(showMessages);
+  },
+  async moderate(el) {
+    const hide = el.dataset.hide === "1";
+    try {
+      await api.moderate(el.dataset.listing, hide, hide ? $("why-" + el.dataset.id).value.trim() : null);
+      flash(hide ? tr("Taken down. The seller is shown why.") : tr("Left up, and the reports are dealt with."));
+    } catch (error) { flash(tr(friendly(error))); }
+    redraw(route);
+  },
+};
+function movePhoto(n, by) {
+  const l = state.editing.listing, to = n + by;
+  if (to < 0 || to >= l.photos.length) return;
+  const photos = [...l.photos];
+  [photos[n], photos[to]] = [photos[to], photos[n]];
+  photoWork(tr("Moving…"), () => setPhotos(l, photos));
+}
+async function markRead(ids) {
+  if (!ids.length) return;
+  try {
+    await api.markRead(ids);
+    const now = new Date().toISOString();
+    state.seller.messages.forEach((m) => { if (ids.includes(m.id) && !m.read_at) m.read_at = now; });
+  } catch (error) { flash(tr(friendly(error))); }
+  redraw(showMessages);
+}
+
+function wire() {
+  document.addEventListener("click", (event) => {
+    const el = event.target.closest("[data-act]");
+    if (!el || el.disabled) return;
+    const act = own(acts, el.dataset.act);
+    if (act) act(el, event);
+  });
+  document.addEventListener("submit", (event) => {
+    const id = event.target.id;
+    if (id === "filters") { event.preventDefault(); readFilters(); loadBrowse(false).catch((error) => flash(tr(friendly(error)))); }
+    else if (id === "ask") sendAsk(event);
+    else if (id === "report-form") sendReport(event);
+    else if (id === "signin") signIn(event);
+    else if (id === "shop-form") saveShop(event);
+    else if (id === "listing-form") { event.preventDefault(); saveListing(null); }
+  });
+  let typing = null;
+  document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (el.id === "f-q" || el.id === "f-area") {
+      clearTimeout(typing);
+      typing = setTimeout(() => { readFilters(); loadBrowse(false).catch(() => {}); }, 400);
+    }
+  });
+  document.addEventListener("change", (event) => {
+    const el = event.target;
+    if (["f-category", "f-max", "f-sort"].includes(el.id)) { readFilters(); loadBrowse(false).catch((error) => flash(tr(friendly(error)))); }
+    else if (el.id === "room-pick") {
+      state.seller.room = el.value;
+      state.seller.picked.clear();
+      store.set(STORAGE_KEYS.room, el.value);
+      redraw(route);
+    } else if (el.dataset && el.dataset.pick) {
+      const picked = state.seller.picked;
+      if (el.checked) picked.add(el.dataset.pick); else picked.delete(el.dataset.pick);
+      $("sell-picked").hidden = !picked.size;
+      $("sell-picked").textContent = pickedText();
+    } else if (el.id === "l-free") {
+      $("l-price").disabled = el.checked;
+      if (el.checked) $("l-price").value = "";
+    } else if (el.id === "photo-files" && el.files && el.files.length) {
+      addFiles(el.files);
+    }
+  });
+  // The photos, with the arrow keys, while one of them or its buttons has the focus.
+  document.addEventListener("keydown", (event) => {
+    if (!event.target.closest || !event.target.closest("#gallery") || !state.item || state.item.photos.length < 2) return;
+    if (event.key === "ArrowLeft") { acts["photo-prev"](); document.querySelector('#gallery [data-act="photo-prev"]')?.focus(); }
+    else if (event.key === "ArrowRight") { acts["photo-next"](); document.querySelector('#gallery [data-act="photo-next"]')?.focus(); }
+  });
+  $("sign-out").addEventListener("click", signOut);
+  window.addEventListener("hashchange", route);
+}
+
+// ----- Start -----
+async function boot() {
+  fillFilters();
+  wire();
+  const service = SERVICE.url && SERVICE.key;
+  $("cfg-url").closest(".field").hidden = !!service;
+  $("cfg-key").closest(".field").hidden = !!service;
+  $("cfg-url").value = store.get(STORAGE_KEYS.url) || "";
+  $("cfg-key").value = store.get(STORAGE_KEYS.key) || "";
+  $("cfg-email").value = store.get(STORAGE_KEYS.email) || "";
+  if (new URLSearchParams(location.search).has("sample")) {
+    state.mode = "sample";
+    sample = sampleData();
+    // (Every link in the sample stays in the sample: it's in the address, not the hash.)
+  } else {
+    const at = serviceNow();
+    if (at && window.supabase) {
+      try {
+        state.client = makeClient(at.url, at.key);
+        const { data } = await state.client.auth.getSession();
+        state.user = data?.session?.user || null;
+      } catch { /* browse without an account */ }
+    }
+    usage.log("market.open", null, { signed_in: !!state.user, view: parseRoute().view });
+  }
+  showAccount();
+  await route();
+}
+boot();
+</script>
+</body>
+</html>
