@@ -40,8 +40,9 @@
   svg.chart { width: 100%; height: auto; display: block; background: var(--card); border-radius: 0.75rem; }
   svg.chart text { font-size: 11px; fill: var(--fg); }
   .trail { border-left: 3px solid var(--rule); padding-left: 0.8rem; margin: 0.8rem 0; }
-  .trail .ev { display: grid; grid-template-columns: 5.2rem 1fr; gap: 0.6rem; padding: 0.15rem 0; font-size: 0.92rem; }
-  .trail .ev time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .trail .ev { display: grid; grid-template-columns: 6.6rem 1fr; gap: 0.6rem; padding: 0.15rem 0; font-size: 0.92rem; }
+  .trail .ev time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .trail .ev > span { min-width: 0; overflow-wrap: anywhere; }
   .trail .ev code { font-size: 0.85rem; background: transparent; }
   .session-head { font-weight: 700; margin: 0.9rem 0 0.2rem; }
   details summary { cursor: pointer; font-weight: 600; }
@@ -63,6 +64,22 @@
   .talk .a.refused { color: var(--muted); }
   .talk .a .bad { white-space: normal; }
   .talk .use { color: var(--muted); font-size: 0.85rem; }
+  /* An account, whole: its parts one under the other, each with a line above. */
+  #person section { border-top: 1px solid var(--rule); margin-top: 1.4rem; scroll-margin-top: 0.6rem; }
+  #person h4 { font-size: 1.1rem; margin: 0.9rem 0 0.3rem; }
+  #person h5 { font-size: 0.95rem; margin: 1rem 0 0.1rem; }
+  #person-title:focus { outline: none; }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0.2rem; font-size: 0.95rem; }
+  .callout, .note { background: var(--card); border-radius: 0.6rem; padding: 0.55rem 0.9rem; margin: 0.6rem 0; max-width: 52rem; }
+  .callout { border-inline-start: 4px solid #b3261e; }
+  .note { border: 1px solid var(--rule); }
+  @media (prefers-color-scheme: dark) { .callout { border-inline-start-color: #ff8a80; } }
+  details.session { margin: 0.25rem 0; }
+  details.session > summary { font-weight: 600; }
+  details.session > summary .muted, details.more > summary .muted { font-weight: 400; }
+  details.more { margin: 0.6rem 0; }
+  td code { font-size: 0.85rem; }
+  .nw { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -170,14 +187,14 @@
     <div class="wrap"><table id="rooms"></table></div>
 
     <h2>Accounts and their trails</h2>
-    <p class="muted">Most recently seen first. <strong>Trail</strong> shows what that account did, step by step, newest session first; <strong>Account</strong> shows what it has: its plan and payments, its scans, its rooms. Each look at an account is recorded, and the account's owner can ask for the record.</p>
+    <p class="muted">Most recently seen first. <strong>Account</strong> shows everything the service holds under it: its plan and payments, what went wrong for it, where it was seen, what it did step by step, its scans and each request to Claude, its rooms and files, who it shares with, its venues and shop, its reports, and what it asked the assistant. <strong>Trail</strong> shows the steps alone. Not shown anywhere: passwords, the tokens phones get alerts by, and what buyers wrote to a seller (only how many did). Each look at an account is recorded, and the account's owner can ask for the record.</p>
     <div class="wrap"><table id="people"></table></div>
     <div id="trail-box" hidden>
       <h3 id="trail-title">Trail</h3>
       <div id="trail"></div>
     </div>
     <div id="person-box" hidden>
-      <h3 id="person-title">Account</h3>
+      <h3 id="person-title" tabindex="-1">Account</h3>
       <div id="person"></div>
     </div>
     <div id="room-box" hidden>
@@ -264,7 +281,7 @@
     "listing.found": "A listed booth or desk was reached (listing)."
   };
 
-  var state = { token: null, refresh: null, overview: null, people: null };
+  var state = { token: null, refresh: null, overview: null, people: null, person: null };
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function n(x) { return (x == null || isNaN(x)) ? "–" : Number(x).toLocaleString(); }
@@ -412,24 +429,33 @@
     });
   }
 
+  // A trail (newest event first) as sessions: newest session first; within one, oldest first, as it happened.
+  function trailSessions(events) {
+    var sessions = [], seen = {};
+    events.forEach(function (e) { var k = (e.surface || "") + ":" + (e.session || "?"); if (!seen[k]) { seen[k] = { key: k, surface: e.surface, events: [] }; sessions.push(seen[k]); } seen[k].events.push(e); });
+    sessions.forEach(function (s) { s.events.reverse(); s.failed = s.events.filter(function (e) { return e.ok === false; }).length; });
+    return sessions;
+  }
+  function sessionHead(s) {
+    var first = s.events[0], last = s.events[s.events.length - 1];
+    return esc(s.surface) + ' · ' + esc(when(first.at)) + (s.events.length > 1 ? ' → ' + esc(new Date(last.at).toLocaleTimeString(undefined, { timeStyle: "short" })) : "")
+      + ' <span class="muted">(' + s.events.length + (first.version ? ', v' + esc(first.version) : "") + (first.language ? ', ' + esc(first.language) : "") + ')</span>';
+  }
+  function sessionSteps(s) {
+    return '<div class="trail">' + s.events.map(function (e) {
+      var mark = e.ok === true ? '<span class="ok">✓</span> ' : e.ok === false ? '<span class="bad">✗</span> ' : "";
+      var props = Object.keys(e.props || {}).map(function (k) { return k + "=" + (typeof e.props[k] === "object" ? JSON.stringify(e.props[k]) : e.props[k]); }).join("  ");
+      return '<div class="ev"><time>' + esc(new Date(e.at).toLocaleTimeString(undefined, { timeStyle: "medium" })) + '</time><span>' + mark + '<code>' + esc(e.name) + '</code> <span class="muted">' + esc(props) + '</span></span></div>';
+    }).join("") + '</div>';
+  }
+
   function showTrail(args, title) {
     $("trail-box").hidden = false;
     $("trail-title").textContent = "Trail: " + title;
     $("trail").innerHTML = '<p class="muted">Loading…</p>';
     rpc("insights_trail", args).then(function (events) {
       if (!events.length) { $("trail").innerHTML = '<p class="muted">Nothing yet.</p>'; return; }
-      // Newest session first; within a session, oldest first, as it happened.
-      var sessions = [], seen = {};
-      events.forEach(function (e) { var k = (e.surface || "") + ":" + (e.session || "?"); if (!seen[k]) { seen[k] = { key: k, surface: e.surface, events: [] }; sessions.push(seen[k]); } seen[k].events.push(e); });
-      $("trail").innerHTML = sessions.map(function (s) {
-        var evs = s.events.slice().reverse(), first = evs[0], last = evs[evs.length - 1];
-        return '<div class="session-head">' + esc(s.surface) + ' · ' + esc(when(first.at)) + (evs.length > 1 ? ' → ' + esc(new Date(last.at).toLocaleTimeString(undefined, { timeStyle: "short" })) : "") + ' <span class="muted">(' + evs.length + (first.version ? ', v' + esc(first.version) : "") + (first.language ? ', ' + esc(first.language) : "") + ')</span></div><div class="trail">'
-          + evs.map(function (e) {
-            var mark = e.ok === true ? '<span class="ok">✓</span> ' : e.ok === false ? '<span class="bad">✗</span> ' : "";
-            var props = Object.keys(e.props || {}).map(function (k) { return k + "=" + (typeof e.props[k] === "object" ? JSON.stringify(e.props[k]) : e.props[k]); }).join("  ");
-            return '<div class="ev"><time>' + esc(new Date(e.at).toLocaleTimeString(undefined, { timeStyle: "medium" })) + '</time><span>' + mark + '<code>' + esc(e.name) + '</code> <span class="muted">' + esc(props) + '</span></span></div>';
-          }).join("") + '</div>';
-      }).join("");
+      $("trail").innerHTML = trailSessions(events).map(function (s) { return '<div class="session-head">' + sessionHead(s) + '</div>' + sessionSteps(s); }).join("");
       $("trail-box").scrollIntoView({ behavior: "smooth", block: "start" });
     }).catch(function (e) { $("trail").innerHTML = '<p class="problem">' + esc(e.message) + '</p>'; });
   }
@@ -492,9 +518,10 @@
   }
   var ROOM_HEAD = '<th>Room</th><th>Scanned</th><th>Changed</th><th class="n">Area</th><th class="n">Walls/doors/windows</th><th class="n">Furniture</th><th class="n">Items</th><th class="n">Photos</th><th>Map</th><th>Location</th><th>Shared</th>';
   function drawRooms(rooms) {
-    var rows = '<tr><th>Owner</th>' + ROOM_HEAD + '<th></th></tr>';
-    rooms.forEach(function (r, i) {
-      rows += '<tr><td>' + esc(r.owner_email || r.owner) + '</td>' + roomCells(r) + '<td><button class="plain" type="button" data-room="' + esc(r.id) + '" data-room-name="' + esc(r.name) + '">Open</button></td></tr>';
+    // (Open comes first, so it's in view however wide the table is.)
+    var rows = '<tr><th></th><th>Owner</th>' + ROOM_HEAD + '</tr>';
+    rooms.forEach(function (r) {
+      rows += '<tr><td>' + openRoom(r) + '</td><td>' + esc(r.owner_email || r.owner) + '</td>' + roomCells(r) + '</tr>';
     });
     $("rooms").innerHTML = rooms.length ? rows : '<tr><td class="muted">No rooms scanned or changed in the period.</td></tr>';
     wireRoomButtons($("rooms"));
@@ -505,41 +532,303 @@
     });
   }
 
+  // ----- An account, whole: everything the service holds under it -----
+  var PURPOSE = { scan: "scan", inside: "look inside", find: "find", label: "read a label", chat: "assistant", demo: "sample room" };
+  // What Claude's status for a request means, and what the person was told then.
+  var CLAUDE_STATUS = { 0: "the service couldn't reach Claude", 400: "Claude refused the request", 401: "Anthropic refused the cloud's API key",
+    403: "Anthropic refused the cloud's API key", 404: "Claude didn't know the model", 408: "Claude didn't answer in time", 413: "too large for Claude",
+    429: "Claude was rate limited", 500: "an error on Claude's side", 529: "Claude was overloaded" };
+  // Events that say no without anything being broken: the answer was no.
+  var MISSES = ["use.command", "use.find", "use.label", "use.arrived"];
+  var CLAUDE_TOLD = { 0: "They were told Claude couldn't be reached.", 401: "They were told Claude isn't set up.", 403: "They were told Claude isn't set up.",
+    404: "They were told Claude isn't set up.", 408: "They were told Claude took too long.", 429: "They were told Claude is busy." };
+  function statusText(s) {
+    if (s == null) return "no answer recorded";
+    if (s === 200) return "answered";
+    return s + ": " + (CLAUDE_STATUS[s] || (s >= 500 ? "an error on Claude's side" : "refused"));
+  }
+  function day(t) { if (!t) return "–"; var d = new Date(t); if (isNaN(d)) return "–"; var o = { month: "short", day: "numeric" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return d.toLocaleDateString(undefined, o); }
+  function span(a, b) { var x = day(a), y = day(b); return x === y ? x : x + " to " + y; }
+  // A time for a table's cell: the day and the time (the year only when it isn't this one), kept on one line.
+  function at(t) {
+    if (!t) return "–";
+    var d = new Date(t); if (isNaN(d)) return "–";
+    var o = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+    return '<span class="nw">' + esc(d.toLocaleString(undefined, o)) + '</span>';
+  }
+  function money(amount, currency) { return amount == null ? "–" : (amount / 100).toFixed(2) + " " + String(currency || "").toUpperCase(); }
+  function meaning(name) { return (CATALOG[name] || "").split(" (")[0].split(":")[0]; }
+  function plusKind(id) {
+    id = String(id || "");
+    if (id.indexOf("promo:") === 0) return "promo code " + (id.split(":")[1] || "");
+    return id.indexOf("family:") === 0 ? "a family plan" : id.indexOf("sub_") === 0 ? "a Stripe subscription" : "given by hand";
+  }
+  // A table from its heads ("n:" before one makes its column numbers) and its rows of cells, each ready as HTML.
+  function table(heads, rows) {
+    var num = heads.map(function (h) { return h.indexOf("n:") === 0; });
+    return '<div class="wrap"><table><tr>' + heads.map(function (h, i) { return '<th' + (num[i] ? ' class="n"' : "") + '>' + esc(num[i] ? h.slice(2) : h) + '</th>'; }).join("") + '</tr>'
+      + rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (num[i] ? ' class="n"' : "") + '>' + c + '</td>'; }).join("") + '</tr>'; }).join("") + '</table></div>';
+  }
+  function facts(list) { return '<div class="facts">' + list.map(function (f) { return '<div><span>' + esc(f[0]) + ':</span> <span>' + f[1] + '</span></div>'; }).join("") + '</div>'; }
+  function openRoom(r) { return '<button class="plain" type="button" data-room="' + esc(r.id) + '" data-room-name="' + esc(r.name) + '">Open</button>'; }
+
   function showPerson(p) {
+    state.person = p.id;
     $("person-box").hidden = false;
     $("person-title").textContent = "Account: " + (p.email || p.id);
     $("person").innerHTML = '<p class="muted">Loading…</p>';
     $("person-box").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("person-title").focus({ preventScroll: true });
     rpc("insights_person", { person: p.id }).then(function (d) {
-      var a = d.account || {}, plan = d.plan || {};
-      var facts = [["Made", when(a.created)], ["Confirmed", a.confirmed ? "yes" : "no"], ["Last sign-in", ago(a.last_sign_in)],
-        ["Plus", plan.plus ? "yes" : "no"], ["Rooms left", plan.free_seconds_left != null ? n(plan.rooms_left) + " of " + n(plan.rooms) + ' <span class="muted">(' + clock(plan.free_seconds_left) + " of " + clock(plan.free_seconds) + " of scanning)</span>" : "–"],
-        ["Rooms bought", n(plan.rooms_bought != null ? plan.rooms_bought : Math.round((plan.seconds_bought || 0) / 120))], ["Use photos left", plan.plus ? n(plan.use_photos_left) : "–"],
-        ["Promo codes", (d.promo || []).map(function (x) { return x.code; }).join(", ") || "none"],
-        ["Purchases", (d.purchases || []).length ? d.purchases.map(function (x) { return (x.rooms != null ? n(x.rooms) + (Number(x.rooms) === 1 ? " room" : " rooms") : x.minutes + " min") + (x.amount ? " (" + (x.amount / 100).toFixed(2) + " " + (x.currency || "").toUpperCase() + ")" : ""); }).join(", ") : "none"],
-        ["Scans", n((d.scans || []).length) + " (" + n(Math.round((d.scans || []).reduce(function (s, x) { return s + x.seconds; }, 0) / 60)) + " min)"],
-        ["Claude calls", n((d.claude || {}).calls) + (d.claude && d.claude.failed ? ', <span class="bad">' + n(d.claude.failed) + ' failed</span>' : "")],
-        ["Events (30 days)", n(d.events)]];
-      var html = '<div class="facts">' + facts.map(function (f) { return '<div><span>' + esc(f[0]) + ':</span> <span>' + f[1] + '</span></div>'; }).join("") + '</div>';
-      html += '<h4>Rooms</h4>';
-      var rooms = d.rooms || [];
-      html += rooms.length ? '<div class="wrap"><table><tr>' + ROOM_HEAD + '<th></th></tr>' + rooms.map(function (r) { return '<tr>' + roomCells(r) + '<td><button class="plain" type="button" data-room="' + esc(r.id) + '" data-room-name="' + esc(r.name) + '">Open</button></td></tr>'; }).join("") + '</table></div>' : '<p class="muted">No rooms yet.</p>';
-      if ((d.shared_with_me || []).length) {
-        html += '<h4>Rooms shared with this account</h4><div class="wrap"><table><tr><th>Owner</th>' + ROOM_HEAD + '<th></th></tr>' + d.shared_with_me.map(function (r) { return '<tr><td>' + esc(r.owner_email || "") + '</td>' + roomCells(r) + '<td><button class="plain" type="button" data-room="' + esc(r.id) + '" data-room-name="' + esc(r.name) + '">Open</button></td></tr>'; }).join("") + '</table></div>';
-      }
-      if ((d.scans || []).length) {
-        html += '<h4>Scans</h4><div class="wrap"><table><tr><th>When</th><th class="n">Seconds</th><th>Allowed</th></tr>' + d.scans.slice(0, 30).map(function (x) { return '<tr><td>' + esc(when(x.at)) + '</td><td class="n">' + n(x.seconds) + '</td><td>' + (x.allowed ? "yes" : '<span class="bad">no</span>') + '</td></tr>'; }).join("") + '</table></div>';
-      }
-      if ((d.reports || []).length) {
-        html += '<h4>Reports they sent</h4><div class="wrap"><table><tr><th>When</th><th>Kind</th><th>Room</th><th>Text</th><th>Resolved</th></tr>' + d.reports.map(function (x) { return '<tr><td>' + esc(when(x.at)) + '</td><td>' + esc(x.kind) + '</td><td>' + esc(x.room || "") + '</td><td>' + esc(x.text || "") + '</td><td>' + (x.resolved ? "yes" : "") + '</td></tr>'; }).join("") + '</table></div>';
-      }
-      html += '<h4>What they asked the assistant</h4><div id="person-assistant"></div>';
-      var views = d.views || [];
-      html += '<p class="muted">Looks at this account by admins, this one included: ' + views.map(function (v) { return esc(v.admin) + " (" + esc(v.what) + ", " + esc(ago(v.at)) + ")"; }).join("; ") + '.</p>';
-      $("person").innerHTML = html;
-      drawTalks((d.assistant || []).map(function (x) { x.email = a.email; x.person = a.id; return x; }), $("person-assistant"), "Nothing yet.");
-      wireRoomButtons($("person"));
+      if (state.person !== p.id) return;
+      drawPerson(d, p);
+      showPersonTrail(p.id);
     }).catch(function (e) { $("person").innerHTML = '<p class="problem">' + esc(e.message) + '</p>'; });
+  }
+
+  // The account's steps inside its view: a session to a line, opened to read it; the newest is open.
+  function showPersonTrail(id) {
+    rpc("insights_trail", { person: id, most: 600 }).then(function (events) {
+      var box = $("person-trail");
+      if (state.person !== id || !box) return;
+      if (!events.length) { box.innerHTML = '<p class="muted">No steps are kept for this account: it sent none, or they are older than 180 days.</p>'; return; }
+      var sessions = trailSessions(events);
+      box.innerHTML = '<p class="muted">' + n(sessions.length) + (sessions.length === 1 ? " session" : " sessions") + ", newest first" + (events.length >= 600 ? " (the latest 600 steps)" : "") + '. Open one to read its steps in order.</p>'
+        + sessions.map(function (s, i) {
+          return '<details class="session"' + (i === 0 ? " open" : "") + '><summary>' + sessionHead(s) + (s.failed ? ' <span class="bad">' + n(s.failed) + ' ✗</span>' : "") + '</summary>' + sessionSteps(s) + '</details>';
+        }).join("");
+    }).catch(function (e) { var box = $("person-trail"); if (state.person === id && box) box.innerHTML = '<p class="problem">' + esc(e.message) + '</p>'; });
+  }
+
+  function drawPerson(d, p) {
+    var a = d.account || {}, plan = d.plan || {}, cl = d.claude || {}, whole = d.shape >= 2;
+    var parts = [], none = [];
+    function part(id, title, html) { parts.push({ id: "acct-" + id, title: title, html: html }); }
+
+    // The account itself.
+    var devices = d.devices || [], app = devices.filter(function (x) { return x.surface === "app"; })[0];
+    var appText = app ? (app.version ? "v" + app.version : "") + " " + (app.language || "") : (p.version ? "v" + p.version : "") + " " + (p.language || "");
+    var top = [["Email", esc(a.email || p.email || "–")], ["Made", esc(when(a.created))],
+      ["Confirmed", a.confirmed ? (a.confirmed_at ? esc(when(a.confirmed_at)) : "yes") : '<span class="bad">no</span>'],
+      ["Last sign-in", esc(ago(a.last_sign_in))], ["Last seen", esc(ago((d.usage ? d.usage.last : p.last_event) || a.last_sign_in))],
+      ["App", esc(appText.trim() || "not seen in the app")], ["Account ID", '<code>' + esc(a.id || p.id) + '</code>']];
+    if (a.admin) top.push(["Admin", "yes"]);
+    if ((a.same_inbox || []).length) top.push(["Same inbox as", a.same_inbox.map(esc).join(", ")]);
+
+    // Its plan and its payments.
+    var plusRows = d.plus || [], plusOn = plusRows.filter(function (x) { return /^(active|trialing|past_due)$/.test(x.status); })[0];
+    var planHTML = facts([
+      ["Plus", plan.plus ? "yes" + (plusOn ? ", " + esc(plusKind(plusOn.id)) + (plusOn.ending ? ", ending with its period" : "") : "") : "no"],
+      ["Rooms left", plan.free_seconds_left != null ? n(plan.rooms_left) + " of " + n(plan.rooms) + ' <span class="muted">(' + clock(plan.free_seconds_left) + " of " + clock(plan.free_seconds) + " of scanning)</span>" : "–"],
+      ["Rooms bought", n(plan.rooms_bought != null ? plan.rooms_bought : Math.round((plan.seconds_bought || 0) / 120))],
+      ["Use photos left", plan.plus ? n(plan.use_photos_left) : "–"]]);
+    var purchases = d.purchases || [];
+    if (purchases.length) {
+      var shared = purchases.some(function (x) { return x.by; });
+      planHTML += '<h5>Purchases</h5>' + table(["When", "n:Rooms", "n:Paid", "Stripe payment"].concat(shared ? ["Paid from"] : []), purchases.map(function (x) {
+        var row = [at(x.at), x.rooms != null ? n(x.rooms) : esc(x.minutes + " min"), esc(money(x.amount, x.currency)), x.id ? '<code>' + esc(x.id) + '</code>' : "–"];
+        if (shared) row.push(esc(x.by || "this account"));
+        return row;
+      }));
+    } else none.push("purchases");
+    if (plusRows.length) {
+      planHTML += '<h5>Plus</h5>' + table(["Since", "How", "Status", "Stripe customer"], plusRows.map(function (x) {
+        return [at(x.since), esc(plusKind(x.id)), esc(x.status) + (x.ending ? ' <span class="muted">(ending with its period)</span>' : ""),
+          x.customer ? '<a href="https://dashboard.stripe.com/customers/' + encodeURIComponent(x.customer) + '" target="_blank" rel="noopener">' + esc(x.customer) + '</a>' : "–"];
+      }));
+    }
+    var promo = d.promo || [];
+    if (promo.length) {
+      planHTML += '<h5>Promo codes</h5>' + table(["Code", "Gives", "Used"], promo.map(function (x) {
+        return ['<code>' + esc(x.code) + '</code>', esc(x.kind === "minutes" ? clock((x.minutes || 0) * 60) + " of scanning" : x.kind === "plus" ? "Plus" : ""), at(x.at)];
+      }));
+    } else none.push("promo codes");
+    part("plan", "Plan and payments", planHTML);
+
+    // What went wrong: Claude's refusals, scans Claude didn't look at, and every event that says it didn't work.
+    var wrongLast = null;
+    function latest(t) { if (t && (!wrongLast || new Date(t) > new Date(wrongLast))) wrongLast = t; }
+    var scans = d.scans || [];
+    if (whole) {
+      var wrong = [];
+      (cl.failures || []).forEach(function (f) {
+        latest(f.last);
+        wrong.push(["Claude", esc(PURPOSE[f.purpose] || f.purpose) + ': <span class="bad">' + esc(statusText(f.status)) + '</span>', n(f.count), esc(span(f.first, f.last)),
+          '<span class="muted">' + esc(CLAUDE_TOLD[f.status] || "") + '</span>']);
+      });
+      var refused = scans.filter(function (x) { return x.allowed === false; });
+      if (refused.length) {
+        latest(refused[0].at);
+        wrong.push(["Scans", "began with no room left, so Claude didn't look", n(refused.length), esc(span(refused[refused.length - 1].at, refused[0].at)), ""]);
+      }
+      (d.problems || []).forEach(function (q) {
+        // (A thing asked for that the app didn't know, a command not understood: listed, but not what the flag at the top is for.)
+        if (MISSES.indexOf(q.name) < 0) latest(q.last);
+        wrong.push([esc(q.surface), '<code>' + esc(q.name) + '</code> <span class="muted">' + esc(CATALOG[q.name] || "") + '</span>', n(q.count), esc(span(q.first, q.last)),
+          '<span class="muted">' + esc(q.sample || "") + '</span>']);
+      });
+      part("problems", "What went wrong", wrong.length ? table(["Where", "What", "n:Times", "When", "More"], wrong)
+        : '<p class="muted">Nothing: no request to Claude was refused, and nothing it did was recorded as failing.</p>');
+    }
+
+    // Where it was seen: each install of the app, each browser; and the phones that get its alerts.
+    if (whole) {
+      var seenHTML = devices.length ? table(["Where", "Version", "Language", "First seen", "Last seen", "n:Sessions", "n:Events", "Install", ""], devices.map(function (x) {
+        return [esc(x.surface), esc(x.version || ""), esc(x.language || ""), at(x.first), esc(ago(x.last)), n(x.sessions), n(x.events),
+          '<code>' + esc(String(x.install || "").slice(0, 8)) + '</code>',
+          x.install ? '<button class="plain" type="button" data-install="' + esc(x.install) + '">Every step</button>' : ""];
+      })) + '<p class="muted"><strong>Every step</strong> shows that install\'s trail, with what it did before signing in.</p>'
+        : '<p class="muted">Not seen yet: it has sent no events (or turned them off in the app).</p>';
+      var phones = d.phones || [];
+      seenHTML += '<p>' + (phones.length ? n(phones.length) + (phones.length === 1 ? " phone gets" : " phones get") + " its alerts: " + phones.map(function (t) {
+        return esc(t.language || "") + (t.environment === "sandbox" ? " (a test build)" : "") + ", registered " + esc(ago(t.updated)); }).join("; ") + "."
+        : '<span class="muted">No phone gets alerts for this account.</span>') + '</p>';
+      part("seen", "Where it was seen", seenHTML);
+    }
+
+    // What it did: in numbers, by kind of event, and step by step (filled in by showPersonTrail).
+    var useHTML = "";
+    if (whole) {
+      var u = d.usage || {}, feats = d.features || [];
+      useHTML += facts([["Events kept", n(u.events) + ' <span class="muted">(' + n(d.events) + " in the last 30 days)</span>"], ["First seen", esc(when(u.first))], ["Last seen", esc(when(u.last))],
+        ["Days active", n(u.days) + ' <span class="muted">(' + n(u.days_30) + " in the last 30)</span>"], ["Sessions", n(u.sessions)],
+        ["Didn't work", u.failed ? '<span class="bad">' + n(u.failed) + '</span>' : "0"]]);
+      if (feats.length) {
+        useHTML += '<details class="more"><summary>Every kind of event it sent <span class="muted">(' + n(feats.length) + ')</span></summary>' + table(["Where", "Event", "Means", "n:Times", "n:Worked", "n:Didn't", "Last"], feats.map(function (f) {
+          var judged = f.ok + f.failed;
+          return [esc(f.surface), '<code>' + esc(f.name) + '</code>', '<span class="muted">' + esc(meaning(f.name)) + '</span>', n(f.count),
+            judged ? '<span class="ok">' + n(f.ok) + '</span>' : '<span class="muted">–</span>', judged ? (f.failed ? '<span class="bad">' + n(f.failed) + '</span>' : "0") : '<span class="muted">–</span>', esc(ago(f.last))];
+        })) + '</details>';
+      }
+    }
+    useHTML += '<h5>Step by step</h5><div id="person-trail"><p class="muted">Loading…</p></div>';
+    part("did", "What it did", useHTML);
+
+    // Its scans, each with how Claude's requests for it went.
+    if (scans.length) {
+      var seconds = scans.reduce(function (t, x) { return t + (x.seconds || 0); }, 0);
+      part("scans", "Scans", '<p class="muted">' + n(scans.length) + " in all, " + n(Math.round(seconds / 60)) + " min" + (scans.length > 60 ? "; the latest 60" : "") + '.</p>'
+        + table(["When", "Kind", "n:Length", "Claude", "Room"], scans.slice(0, 60).map(function (x) {
+          var claude = x.allowed === false ? '<span class="bad">didn\'t look: no room left</span>'
+            : x.calls == null ? "looked"
+            : !x.calls ? '<span class="muted">not asked</span>'
+            : n(x.answered) + " answered" + (x.failed ? ', <span class="bad">' + n(x.failed) + " failed</span>" : "") + (x.calls - x.answered - x.failed > 0 ? ", " + n(x.calls - x.answered - x.failed) + " waiting" : "");
+          return [at(x.at), x.kind === "place" ? "a floor" : "a room" + (x.plus ? ' <span class="muted">(Plus)</span>' : ""), esc(clock(x.seconds)), claude, esc(x.room || "")];
+        })));
+    } else none.push("scans");
+
+    // Each request to Claude.
+    if (cl.calls || cl.paid_for_others) {
+      var clFacts = [["Requests", n(cl.calls) + (cl.answered != null ? ' <span class="muted">(' + n(cl.answered) + " answered)</span>" : "")],
+        ["Failed", cl.failed ? '<span class="bad">' + n(cl.failed) + '</span>' : "0"]];
+      if (cl.input_tokens != null) {
+        clFacts.push(["Tokens", n(cl.input_tokens) + " read, " + n(cl.output_tokens) + " written"], ["Cost, estimated", "$" + Number(cl.cost || 0).toFixed(2)],
+          ["First and last", esc(span(cl.first, cl.last))]);
+        if (cl.waiting) clFacts.push(["Not settled", n(cl.waiting)]);
+        if (cl.paid_for_others) clFacts.push(["Paid for others", n(cl.paid_for_others) + ' <span class="muted">(asked in rooms it shares, on its Plus)</span>']);
+      }
+      var clHTML = facts(clFacts);
+      if ((cl.by_purpose || []).length) {
+        clHTML += table(["For", "n:Requests", "n:Answered", "n:Failed", "n:Tokens read", "n:Tokens written", "n:Cost", "Last"], cl.by_purpose.map(function (c) {
+          return [esc(PURPOSE[c.purpose] || c.purpose), n(c.calls), n(c.answered), c.failed ? '<span class="bad">' + n(c.failed) + '</span>' : "0", n(c.input_tokens), n(c.output_tokens),
+            "$" + Number(c.cost || 0).toFixed(2), esc(ago(c.last))];
+        }));
+      }
+      var recent = cl.recent || [];
+      if (recent.length) {
+        clHTML += '<details class="more"' + (recent.length <= 12 ? " open" : "") + '><summary>Each request, newest first <span class="muted">(' + n(recent.length) + (cl.calls > recent.length ? " of " + n(cl.calls) : "") + ')</span></summary>'
+          + table(["When", "For", "Answer", "n:Read", "n:Written", "Room", "Model"], recent.map(function (k) {
+            return [at(k.at), esc(PURPOSE[k.purpose] || k.purpose) + (k.paid_by ? ' <span class="muted">(on ' + esc(k.paid_by) + "'s Plus)</span>" : ""),
+              k.status === 200 ? '<span class="ok">✓</span>' : '<span class="bad">✗ ' + esc(statusText(k.status)) + '</span>',
+              n(k.input_tokens), n(k.output_tokens), '<span class="nw">' + esc(k.room_name || "") + '</span>', '<span class="muted nw">' + esc(k.model || "") + '</span>'];
+          })) + '</details>';
+      }
+      part("claude", "Claude", clHTML);
+    } else none.push("requests to Claude");
+
+    // Its rooms and files, and who can see them.
+    var rooms = d.rooms || [], live = rooms.filter(function (r) { return !r.deleted; }), things = 0, pictures = 0;
+    live.forEach(function (r) { things += (r.items || 0) + (r.items_inside || 0); pictures += (r.photos || 0) + (r.close_ups || 0); });
+    var st = d.storage;
+    var roomsHTML = '<p class="muted">' + n(live.length) + (live.length === 1 ? " room" : " rooms") + (rooms.length > live.length ? " (and " + n(rooms.length - live.length) + " deleted)" : "")
+      + ", " + n(things) + " things, " + n(pictures) + " photos." + (st ? " In storage: " + n(st.files) + (st.files === 1 ? " file, " : " files, ") + bytes(st.bytes)
+        + (st.files ? " (" + n(st.photos) + " photos, " + bytes(st.photo_bytes) + "; the rest are maps)" : "") + (st.trash ? "; " + n(st.trash) + " waiting to be deleted" : "") + "." : "") + '</p>';
+    roomsHTML += rooms.length ? '<div class="wrap"><table><tr><th></th>' + ROOM_HEAD + '</tr>' + rooms.map(function (r) { return '<tr><td>' + openRoom(r) + '</td>' + roomCells(r) + '</tr>'; }).join("") + '</table></div>' : "";
+    if ((d.shared_with_me || []).length) {
+      roomsHTML += '<h5>Rooms shared with this account</h5><div class="wrap"><table><tr><th></th><th>Owner</th>' + ROOM_HEAD + '</tr>' + d.shared_with_me.map(function (r) { return '<tr><td>' + openRoom(r) + '</td><td>' + esc(r.owner_email || "") + '</td>' + roomCells(r) + '</tr>'; }).join("") + '</table></div>';
+    }
+    if ((d.shares || []).length) {
+      roomsHTML += '<h5>Who it shares with</h5>' + table(["Room", "With", "Can change it", "Since", "Has an account"], d.shares.map(function (x) {
+        return [esc(x.room_name || ""), esc(x.email), x.can_edit ? "yes" : "no", esc(day(x.at)), x.has_account ? "yes" : '<span class="muted">not yet</span>'];
+      }));
+    }
+    part("rooms", "Rooms", roomsHTML);
+
+    // Venues: its organizations, events and floors.
+    var v = d.venues;
+    if (v && ((v.orgs || []).length || (v.events_made || []).length || (v.events_joined || []).length || (v.floors || []).length || v.follows || v.checks || v.requests)) {
+      var vHTML = "";
+      if ((v.orgs || []).length) vHTML += '<h5>Organizations</h5>' + table(["Organization", "Role", "Pledge", "Added", "Plan"], v.orgs.map(function (o) {
+        return [esc(o.name), esc(o.role), o.pledged_at ? "accepted " + esc(day(o.pledged_at)) : '<span class="muted">not yet</span>', esc(day(o.added_at)), o.plan_active ? "on" : '<span class="bad">ended</span>']; }));
+      if ((v.events_made || []).length) vHTML += '<h5>Events it made</h5>' + table(["Event", "Status", "Starts", "Made"], v.events_made.map(function (e) {
+        return ['<code>' + esc(e.code) + '</code> ' + esc(e.name), esc(e.status), esc(e.starts_on || "–"), esc(day(e.created))]; }));
+      if ((v.events_joined || []).length) vHTML += '<h5>Events it joined</h5>' + table(["Event", "Status", "Joined"], v.events_joined.map(function (e) {
+        return ['<code>' + esc(e.code) + '</code> ' + esc(e.name), esc(e.status), at(e.joined_at)]; }));
+      if ((v.floors || []).length) vHTML += '<h5>Floors it scanned</h5>' + table(["", "Floor", "Organization", "Status", "Published", "Last recognized"], v.floors.map(function (f) {
+        return [openRoom({ id: f.room, name: f.name }), esc(f.name) + (f.floor ? ' <span class="muted">' + esc(f.floor) + '</span>' : ""), esc(f.org || ""), esc(f.status), esc(day(f.published_at)),
+          esc(f.verified_at ? ago(f.verified_at) : "never")]; }));
+      vHTML += '<p class="muted">' + n(v.follows) + " floors followed, " + n(v.checks) + " checks of a floor, " + n(v.requests) + " requests for a place.</p>";
+      part("venues", "Venues", vHTML);
+    } else if (whole) none.push("venues");
+
+    // The market: its shop and listings, and how many buyers wrote (never what).
+    var m = d.market;
+    if (m && (m.shop || (m.listings || []).length || (m.messages && m.messages.total))) {
+      var mHTML = m.shop ? facts([["Shop", esc(m.shop.name || "(no name)")], ["Pickup", esc(m.shop.area || "–")], ["Open", m.shop.open ? "yes" : "no"], ["Made", esc(day(m.shop.created))],
+        ["About", esc(m.shop.about || "–")]]) : '<p class="muted">No shop set up yet.</p>';
+      if ((m.listings || []).length) mHTML += table(["Listing", "n:Price", "Status", "n:Photos", "n:Messages", "From", "Made", "Published"], m.listings.map(function (l) {
+        var title = esc(l.title || "(no title)");
+        return [l.status === "live" && !l.hidden_at ? '<a href="market/#/item/' + esc(l.id) + '" target="_blank" rel="noopener">' + title + '</a>' : title,
+          l.price_cents != null ? esc(money(l.price_cents, l.currency)) : "–",
+          esc(l.status) + (l.hidden_at ? ' <span class="bad">taken down' + (l.hidden_reason ? ": " + esc(l.hidden_reason) : "") + '</span>' : "") + (l.reports_open ? ' <span class="bad">' + n(l.reports_open) + (l.reports_open === 1 ? " open report" : " open reports") + '</span>' : ""),
+          n(l.photos), n(l.messages) + (l.unread ? ' <span class="muted">(' + n(l.unread) + " unread)</span>" : ""), esc(l.room_name || ""), esc(day(l.created)), esc(l.published_at ? day(l.published_at) : "–")];
+      }));
+      var mm = m.messages || {};
+      mHTML += '<p>' + n(mm.total) + (mm.total === 1 ? " message" : " messages") + " from buyers, " + n(mm.unread) + " unread" + (mm.last ? ", the last " + esc(ago(mm.last)) : "")
+        + '. <span class="muted">What buyers wrote is for the seller to read: it isn\'t shown here.</span></p>';
+      part("market", "The market", mHTML);
+    } else if (whole) none.push("the market");
+
+    // Reports: the ones it sent, and the ones others sent about its rooms.
+    var sent = d.reports || [], got = d.reports_received || [];
+    if (sent.length || got.length) {
+      var rHTML = "";
+      if (sent.length) rHTML += '<h5>Reports it sent</h5>' + table(["When", "Kind", "Room", "Text", "Done"], sent.map(function (x) {
+        return [at(x.at), esc(x.kind), esc(x.room || ""), esc(x.text || ""), x.resolved ? "yes" : ""]; }));
+      if (got.length) rHTML += '<h5>Reports about its rooms</h5>' + table(["When", "Kind", "Room", "From", "Text", "Done"], got.map(function (x) {
+        return [at(x.at), esc(x.kind), esc(x.room || ""), esc(x.reporter || ""), esc(x.text || ""), x.resolved ? "yes" : ""]; }));
+      part("reports", "Reports", rHTML);
+    } else none.push("reports");
+
+    if ((d.assistant || []).length) part("assistant", "What it asked the assistant", '<div id="person-assistant"></div>');
+    else none.push("questions to the assistant");
+
+    var views = d.views || [];
+    var html = "";
+    if (!whole) html += '<p class="note">This cloud answers with the shorter account view. Run the latest <code>cloud/supabase-setup.sql</code> in Supabase (SQL Editor), and this shows the rest: what went wrong, where the account was seen, each request to Claude, its files, who it shares with, its venues and shop, and the reports about its rooms.</p>';
+    if (wrongLast) html += '<p class="callout"><span class="bad">✗</span> Something failed for this account, the latest ' + esc(ago(wrongLast)) + ': see <a href="#acct-problems">What went wrong</a>.</p>';
+    html += facts(top);
+    html += '<nav class="jump" aria-label="Parts of this account">' + parts.map(function (x) { return '<a href="#' + x.id + '">' + esc(x.title) + '</a>'; }).join("") + '</nav>';
+    html += parts.map(function (x) { return '<section id="' + x.id + '"><h4>' + esc(x.title) + '</h4>' + x.html + '</section>'; }).join("");
+    if (none.length) html += '<p class="muted">Nothing under this account for: ' + esc(none.join(", ")) + '.</p>';
+    html += '<p class="muted">Looks at this account by admins, this one included' + (d.views_count > views.length ? " (the latest " + n(views.length) + " of " + n(d.views_count) + ")" : "") + ': '
+      + views.map(function (x) { return esc(x.admin) + " (" + esc(x.what) + ", " + esc(ago(x.at)) + ")"; }).join("; ") + '.</p>';
+    $("person").innerHTML = html;
+    if ($("person-assistant")) drawTalks((d.assistant || []).map(function (x) { x.email = a.email; x.person = a.id; return x; }), $("person-assistant"), "Nothing yet.");
+    wireRoomButtons($("person"));
+    $("person").querySelectorAll("button[data-install]").forEach(function (b) {
+      b.addEventListener("click", function () { var id = b.getAttribute("data-install"); showTrail({ install_id: id }, "install " + id.slice(0, 8) + "…"); });
+    });
   }
 
   // The plan from above: walls, doors and windows as lines, furniture as boxes, items as dots. Meters to pixels.
