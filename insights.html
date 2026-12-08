@@ -187,7 +187,7 @@
     <div class="wrap"><table id="rooms"></table></div>
 
     <h2>Accounts and their trails</h2>
-    <p class="muted">Most recently seen first. <strong>Account</strong> shows everything the service holds under it: its plan and payments, what went wrong for it, where it was seen, what it did step by step, its scans and each request to Claude, its rooms and files, who it shares with, its venues and shop, its reports, and what it asked the assistant. <strong>Trail</strong> shows the steps alone. Not shown anywhere: passwords, the tokens phones get alerts by, and what buyers wrote to a seller (only how many did). Each look at an account is recorded, and the account's owner can ask for the record.</p>
+    <p class="muted">Most recently seen first. <strong>Account</strong> shows everything the service holds under it: its plan and payments, what went wrong for it, where it was seen, what it did step by step, its scans and each request to Claude, its sign-ins, its rooms and files, who it shares with, its venues and shop, its reports, and what it asked the assistant. <strong>Trail</strong> shows the steps alone. Not shown anywhere: passwords, the tokens phones get alerts by, and what buyers wrote to a seller (only how many did). The network addresses of sign-ins show only once the service is told to show them (an account's Sign-ins says how). Each look at an account is recorded, and the account's owner can ask for the record.</p>
     <div class="wrap"><table id="people"></table></div>
     <div id="trail-box" hidden>
       <h3 id="trail-title">Trail</h3>
@@ -413,12 +413,18 @@
   }
 
   function drawPeople(people) {
-    var rows = '<tr><th>Account</th><th>Made</th><th>Last seen</th><th class="n">Events</th><th class="n">Failed</th><th class="n">Scans</th><th class="n">Finds</th><th class="n">Rooms</th><th>Plus</th><th class="n">Rooms bought</th><th>App</th><th></th></tr>';
+    // (The buttons come first, so they're in view however wide the table is. What each first signed in with is there when the cloud
+    // answers with it: one that hasn't run the latest setup doesn't, and gets no empty column. From where, only when addresses are on.)
+    var signs = people.some(function (p) { return p.joined_with !== undefined; });
+    var from = people.some(function (p) { return p.address !== undefined; });
+    var rows = '<tr><th></th><th>Account</th><th>Made</th>' + (signs ? '<th>' + (from ? "First signed in with, from" : "First signed in with") + '</th>' : "") + '<th>Last seen</th><th class="n">Events</th><th class="n">Failed</th><th class="n">Scans</th><th class="n">Finds</th><th class="n">Rooms</th><th>Plus</th><th class="n">Rooms bought</th><th>App</th></tr>';
     people.forEach(function (p, i) {
-      rows += '<tr><td>' + esc(p.email || p.id) + (p.confirmed ? "" : ' <span class="muted">(not confirmed)</span>') + '</td><td>' + esc(when(p.created)) + '</td><td>' + esc(ago(p.last_event || p.last_sign_in)) + '</td>'
+      rows += '<tr><td class="nw"><button class="plain" type="button" data-person="' + i + '">Account</button> <button class="plain" type="button" data-trail="' + i + '">Trail</button></td>'
+        + '<td>' + esc(p.email || p.id) + (p.confirmed ? "" : ' <span class="muted">(not confirmed)</span>') + '</td><td>' + at(p.created) + '</td>'
+        + (signs ? '<td><span class="muted nw">' + (p.joined_with ? esc(agentName(p.joined_with)) : "") + '</span>' + (from && p.address ? '<br><code>' + esc(p.address) + '</code>' : "") + '</td>' : "")
+        + '<td class="nw">' + esc(ago(p.last_event || p.last_sign_in)) + '</td>'
         + '<td class="n">' + n(p.events) + '</td><td class="n">' + (p.failed ? '<span class="bad">' + n(p.failed) + '</span>' : "0") + '</td><td class="n">' + n(p.scans) + '</td><td class="n">' + n(p.finds) + '</td><td class="n">' + n(p.rooms) + '</td>'
-        + '<td>' + (p.plus ? "yes" : "") + '</td><td class="n">' + n(p.rooms_bought != null ? p.rooms_bought : Math.round((p.minutes_bought || 0) / 2)) + ' <span class="muted">' + n(p.rooms_mapped != null ? p.rooms_mapped : (p.mapping_minutes || 0) / 2) + ' used</span></td><td class="muted">' + esc((p.version || "") + (p.language ? " " + p.language : "")) + '</td>'
-        + '<td><button class="plain" type="button" data-trail="' + i + '">Trail</button> <button class="plain" type="button" data-person="' + i + '">Account</button></td></tr>';
+        + '<td>' + (p.plus ? "yes" : "") + '</td><td class="n nw">' + n(p.rooms_bought != null ? p.rooms_bought : Math.round((p.minutes_bought || 0) / 2)) + ' <span class="muted">' + n(p.rooms_mapped != null ? p.rooms_mapped : (p.mapping_minutes || 0) / 2) + ' used</span></td><td class="muted nw">' + esc((p.version || "") + (p.language ? " " + p.language : "")) + '</td></tr>';
     });
     $("people").innerHTML = rows;
     $("people").querySelectorAll("button[data-trail]").forEach(function (b) {
@@ -558,6 +564,22 @@
   }
   function money(amount, currency) { return amount == null ? "–" : (amount / 100).toFixed(2) + " " + String(currency || "").toUpperCase(); }
   function meaning(name) { return (CATALOG[name] || "").split(" (")[0].split(":")[0]; }
+  // What signed in, from the name it gave itself: the app with its build, or a browser on a kind of device.
+  function agentName(ua) {
+    ua = String(ua || "");
+    if (!ua) return "–";
+    var app = /^(?:VisionAssist|Whereabouts?)\/(\S+)/.exec(ua);
+    if (app) return "the app, build " + app[1];
+    var where = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Macintosh|Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux|X11/.test(ua) ? "Linux" : "";
+    var what = /EdgiOS|Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /GSA\//.test(ua) ? "the Google app" : /Safari\//.test(ua) ? "Safari" : "";
+    if (!what && !where) return ua.length > 40 ? ua.slice(0, 40) + "…" : ua;
+    return (what || "a browser") + (where ? " on " + where : "");
+  }
+  // An address with the link that looks it up: ipinfo.io shows roughly where an address is (no referrer goes with it).
+  function addressCell(ip) {
+    return '<code>' + esc(ip) + '</code> <a class="nw" href="https://ipinfo.io/' + encodeURIComponent(ip) + '" target="_blank" rel="noopener noreferrer">Look up</a>';
+  }
+  var SOURCE = { ai: "named by Claude", detector: "spotted by the phone", roomPlan: "measured in the scan", manual: "added by hand", web: "added in the editor", none: "other" };
   function plusKind(id) {
     id = String(id || "");
     if (id.indexOf("promo:") === 0) return "promo code " + (id.split(":")[1] || "");
@@ -612,6 +634,12 @@
       ["Confirmed", a.confirmed ? (a.confirmed_at ? esc(when(a.confirmed_at)) : "yes") : '<span class="bad">no</span>'],
       ["Last sign-in", esc(ago(a.last_sign_in))], ["Last seen", esc(ago((d.usage ? d.usage.last : p.last_event) || a.last_sign_in))],
       ["App", esc(appText.trim() || "not seen in the app")], ["Account ID", '<code>' + esc(a.id || p.id) + '</code>']];
+    if (d.joined) top.push(["First signed in with", esc(agentName(d.joined.agent)) + (d.joined.address ? ", from " + addressCell(d.joined.address) : "")]);
+    if (a.sign_in_with) top.push(["Signs in with", a.sign_in_with === "email" ? "email and password" : esc(a.sign_in_with)]);
+    if (!a.confirmed && a.confirmation_sent) top.push(["Confirmation code sent", esc(when(a.confirmation_sent))]);
+    if (a.reset_asked) top.push(["Password reset asked", esc(when(a.reset_asked))]);
+    if (a.email_change) top.push(["Change of email waiting", esc(a.email_change) + (a.email_change_sent ? ' <span class="muted">(asked ' + esc(ago(a.email_change_sent)) + ')</span>' : "")]);
+    if (a.banned_until) top.push(["Blocked until", '<span class="bad">' + esc(when(a.banned_until)) + '</span>']);
     if (a.admin) top.push(["Admin", "yes"]);
     if ((a.same_inbox || []).length) top.push(["Same inbox as", a.same_inbox.map(esc).join(", ")]);
 
@@ -643,6 +671,7 @@
         return ['<code>' + esc(x.code) + '</code>', esc(x.kind === "minutes" ? clock((x.minutes || 0) * 60) + " of scanning" : x.kind === "plus" ? "Plus" : ""), at(x.at)];
       }));
     } else none.push("promo codes");
+    if (d.promo_tries) planHTML += '<p class="muted">' + n(d.promo_tries) + (d.promo_tries === 1 ? " try" : " tries") + " at a promo code in the last day, right or wrong.</p>";
     part("plan", "Plan and payments", planHTML);
 
     // What went wrong: Claude's refusals, scans Claude didn't look at, and every event that says it didn't work.
@@ -669,6 +698,28 @@
       });
       part("problems", "What went wrong", wrong.length ? table(["Where", "What", "n:Times", "When", "More"], wrong)
         : '<p class="muted">Nothing: no request to Claude was refused, and nothing it did was recorded as failing.</p>');
+    }
+
+    // Its sign-ins, as the sign-in service holds them: when, with what, and (when addresses are on) from where.
+    if (d.sign_ins) {
+      var ins = d.sign_ins, shows = d.addresses_on === true;
+      var insHTML = ins.length ? '<p class="muted">' + n(d.sign_in_count != null ? d.sign_in_count : ins.length) + (d.sign_in_count === 1 ? " sign-in is" : " sign-ins are") + " held: one for each phone or browser signed in, until it signs out there" + (d.sign_in_count > ins.length ? "; the latest " + n(ins.length) : "") + '.</p>'
+        + table(["Began", "Last active", "With"].concat(shows ? ["Address"] : []), ins.map(function (x) {
+          var row = [at(x.started), esc(ago(x.active)), '<span title="' + esc(x.agent || "") + '">' + esc(agentName(x.agent)) + '</span>'];
+          if (shows) row.push(x.address ? addressCell(x.address) : '<span class="muted">none kept</span>');
+          return row;
+        })) : '<p class="muted">None held: it has signed out everywhere, or never signed in.</p>';
+      if (shows) {
+        insHTML += '<p class="muted">An address is the one that sign-in last connected from: it changes when a phone changes network. <strong>Look up</strong> opens ipinfo.io with the address, to see roughly where it is: a city at best, and a phone network\'s can be far off.</p>';
+        var same = d.same_address || [];
+        if (same.length) {
+          insHTML += '<p>Other accounts that signed in from the same addresses: ' + same.map(function (o) {
+            return '<button class="plain" type="button" data-open-account="' + esc(o.id) + '" data-email="' + esc(o.email || "") + '">' + esc(o.email || o.id) + '</button>'; }).join(" ") + '</p>';
+        }
+      } else {
+        insHTML += '<p class="note">Addresses are off. The sign-in service keeps the network address of each sign-in; this page shows them, and which other accounts came from the same ones, once the service is told to: after the privacy page says so, run <code>update public.service_settings set admin_addresses = true;</code> in Supabase (SQL Editor).</p>';
+      }
+      part("signins", "Sign-ins", insHTML);
     }
 
     // Where it was seen: each install of the app, each browser; and the phones that get its alerts.
@@ -753,6 +804,11 @@
     var roomsHTML = '<p class="muted">' + n(live.length) + (live.length === 1 ? " room" : " rooms") + (rooms.length > live.length ? " (and " + n(rooms.length - live.length) + " deleted)" : "")
       + ", " + n(things) + " things, " + n(pictures) + " photos." + (st ? " In storage: " + n(st.files) + (st.files === 1 ? " file, " : " files, ") + bytes(st.bytes)
         + (st.files ? " (" + n(st.photos) + " photos, " + bytes(st.photo_bytes) + "; the rest are maps)" : "") + (st.trash ? "; " + n(st.trash) + " waiting to be deleted" : "") + "." : "") + '</p>';
+    var th = d.things;
+    if (th && th.total) {
+      roomsHTML += '<p class="muted">Its ' + n(th.total) + " things, by kind: " + (th.by_category || []).map(function (c) { return esc(c.category === "none" ? "no kind" : c.category) + " " + n(c.count); }).join(", ")
+        + ". By how they came: " + (th.by_source || []).map(function (c) { return n(c.count) + " " + esc(SOURCE[c.source] || c.source); }).join(", ") + ". " + n(th.with_photo) + " have a photo; " + n(th.inside) + " are inside something.</p>";
+    }
     roomsHTML += rooms.length ? '<div class="wrap"><table><tr><th></th>' + ROOM_HEAD + '</tr>' + rooms.map(function (r) { return '<tr><td>' + openRoom(r) + '</td>' + roomCells(r) + '</tr>'; }).join("") + '</table></div>' : "";
     if ((d.shared_with_me || []).length) {
       roomsHTML += '<h5>Rooms shared with this account</h5><div class="wrap"><table><tr><th></th><th>Owner</th>' + ROOM_HEAD + '</tr>' + d.shared_with_me.map(function (r) { return '<tr><td>' + openRoom(r) + '</td><td>' + esc(r.owner_email || "") + '</td>' + roomCells(r) + '</tr>'; }).join("") + '</table></div>';
@@ -815,7 +871,7 @@
 
     var views = d.views || [];
     var html = "";
-    if (!whole) html += '<p class="note">This cloud answers with the shorter account view. Run the latest <code>cloud/supabase-setup.sql</code> in Supabase (SQL Editor), and this shows the rest: what went wrong, where the account was seen, each request to Claude, its files, who it shares with, its venues and shop, and the reports about its rooms.</p>';
+    if (!whole) html += '<p class="note">This cloud answers with the shorter account view. Run the latest <code>cloud/supabase-setup.sql</code> in Supabase (SQL Editor), and this shows the rest: what went wrong, its sign-ins, where the account was seen, each request to Claude, its files, who it shares with, its venues and shop, and the reports about its rooms.</p>';
     if (wrongLast) html += '<p class="callout"><span class="bad">✗</span> Something failed for this account, the latest ' + esc(ago(wrongLast)) + ': see <a href="#acct-problems">What went wrong</a>.</p>';
     html += facts(top);
     html += '<nav class="jump" aria-label="Parts of this account">' + parts.map(function (x) { return '<a href="#' + x.id + '">' + esc(x.title) + '</a>'; }).join("") + '</nav>';
@@ -826,6 +882,9 @@
     $("person").innerHTML = html;
     if ($("person-assistant")) drawTalks((d.assistant || []).map(function (x) { x.email = a.email; x.person = a.id; return x; }), $("person-assistant"), "Nothing yet.");
     wireRoomButtons($("person"));
+    $("person").querySelectorAll("button[data-open-account]").forEach(function (b) {
+      b.addEventListener("click", function () { showPerson({ id: b.getAttribute("data-open-account"), email: b.getAttribute("data-email") }); });
+    });
     $("person").querySelectorAll("button[data-install]").forEach(function (b) {
       b.addEventListener("click", function () { var id = b.getAttribute("data-install"); showTrail({ install_id: id }, "install " + id.slice(0, 8) + "…"); });
     });
